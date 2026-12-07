@@ -59,19 +59,6 @@ run:
 deploy-namecheap: venv
 	@echo "Deploying application to Namecheap hosting..."
 	git pull
-	@APP_NAME="$$(basename "$$(pwd)")"; \
-	HOME_APP_PATH="$(HOME)/$$APP_NAME"; \
-	PUBLIC_APP_PATH="$(HOME)/public_html/$$APP_NAME"; \
-	if [ "$$(pwd)" != "$$HOME_APP_PATH" ]; then \
-		echo "Ensuring $$HOME_APP_PATH links to $$(pwd)..."; \
-		rm -f "$$HOME_APP_PATH" 2>/dev/null || true; \
-		ln -sfn "$$(pwd)" "$$HOME_APP_PATH" 2>/dev/null || mkdir -p "$$HOME_APP_PATH"; \
-	fi; \
-	if [ "$$(pwd)" != "$$PUBLIC_APP_PATH" ] && [ -d "$(HOME)/public_html" ]; then \
-		echo "Ensuring $$PUBLIC_APP_PATH links to $$(pwd)..."; \
-		rm -f "$$PUBLIC_APP_PATH" 2>/dev/null || true; \
-		ln -sfn "$$(pwd)" "$$PUBLIC_APP_PATH" 2>/dev/null || true; \
-	fi
 	@echo "Writing/updating .htaccess for CloudLinux Passenger with Unix LF line endings..."
 	@printf '# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION BEGIN\n' > .htaccess
 	@printf '# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION END\n' >> .htaccess
@@ -81,17 +68,23 @@ deploy-namecheap: venv
 	@printf '    RewriteCond %%{REQUEST_FILENAME} !-f\n' >> .htaccess
 	@printf '    RewriteRule ^(.*)$$ passenger_wsgi.py/$$1 [QSA,L]\n' >> .htaccess
 	@printf '</IfModule>\n' >> .htaccess
-	@APP_NAME="$$(basename "$$(pwd)")"; \
-	PUBLIC_HTML_PATH="$(HOME)/public_html/$$APP_NAME"; \
-	if [ -d "$(HOME)/public_html" ]; then \
-		mkdir -p "$$PUBLIC_HTML_PATH" 2>/dev/null || true; \
-		cp .htaccess "$$PUBLIC_HTML_PATH/.htaccess" 2>/dev/null || true; \
-		cp passenger_wsgi.py "$$PUBLIC_HTML_PATH/passenger_wsgi.py" 2>/dev/null || true; \
-		cp .htaccess "$(HOME)/public_html/.htaccess" 2>/dev/null || true; \
-		cp passenger_wsgi.py "$(HOME)/public_html/passenger_wsgi.py" 2>/dev/null || true; \
+	@echo "Installing requirements into virtual environment..."
+	@VENV_PIP=""; \
+	for p in .venv/bin/pip $(HOME)/virtualenv/homepage_app/*/bin/pip $(HOME)/virtualenv/public_html/homepage_app/*/bin/pip; do \
+		if [ -f "$$p" ]; then \
+			VENV_PIP="$$p"; \
+			break; \
+		fi; \
+	done; \
+	if [ -n "$$VENV_PIP" ]; then \
+		echo "Using virtualenv pip at $$VENV_PIP"; \
+		"$$VENV_PIP" install -r requirements.txt; \
+	else \
+		echo "Attempting standard pip install..."; \
+		$(PIP) install -r requirements.txt --user 2>/dev/null || $(PIP) install -r requirements.txt --break-system-packages 2>/dev/null || $(PIP) install -r requirements.txt || true; \
 	fi
-	mkdir -p tmp $(HOME)/public_html/tmp
-	touch tmp/restart.txt $(HOME)/public_html/tmp/restart.txt
+	mkdir -p tmp
+	touch tmp/restart.txt
 	-touch passenger_wsgi.py
 	@echo "Deployment to Namecheap completed successfully."
 
@@ -110,7 +103,7 @@ kill:
 	@echo "Done."
 
 help:
-	@echo "Available targets:"
+	@echo "Available titles:"
 	@echo ""
 	@echo "Configuration:"
 	@echo "  PORT   - Port number for the application (default: 5000)"

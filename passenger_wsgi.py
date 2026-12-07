@@ -18,10 +18,22 @@ if current_dir not in sys.path:
 if src_dir not in sys.path:
     sys.path.insert(0, src_dir)
 
-# Dynamically load virtualenv site-packages if present
-for site_packages in glob.glob(os.path.join(current_dir, '.venv', 'lib', 'python*', 'site-packages')):
-    if site_packages not in sys.path:
-        sys.path.insert(0, site_packages)
+HOME = os.path.expanduser('~')
+APP_NAME = os.path.basename(current_dir)
+
+# Dynamically locate and add virtualenv site-packages (supporting .venv and Namecheap cPanel virtualenv)
+search_patterns = [
+    os.path.join(current_dir, '.venv', 'lib', 'python*', 'site-packages'),
+    os.path.join(HOME, 'virtualenv', APP_NAME, '*', 'lib', 'python*', 'site-packages'),
+    os.path.join(HOME, 'virtualenv', 'public_html', APP_NAME, '*', 'lib', 'python*', 'site-packages'),
+    os.path.join(HOME, 'public_html', APP_NAME, '.venv', 'lib', 'python*', 'site-packages'),
+    os.path.join(HOME, '.local', 'lib', 'python*', 'site-packages'),
+]
+
+for pattern in search_patterns:
+    for site_packages in glob.glob(pattern):
+        if site_packages not in sys.path:
+            sys.path.insert(0, site_packages)
 
 # Import Flask application instance for Phusion Passenger
 from app import app as application
