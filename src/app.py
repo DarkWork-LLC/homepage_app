@@ -1,4 +1,4 @@
-"""Flask application for Dark Work, LLC homepage."""
+"""Flask application for Dark Work, LLC homepage_app."""
 
 import argparse
 import os
@@ -161,7 +161,7 @@ def document(project, doc_type):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(
-        description='Dark Work, LLC Homepage Flask Application'
+        description='Dark Work, LLC Homepage Application (homepage_app)'
     )
     parser.add_argument(
         '--port', type=int, default=5000,

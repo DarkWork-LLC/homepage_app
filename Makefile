@@ -11,8 +11,8 @@ PYTHON_VERSION ?= $(shell python3 -c 'import sys; print(f"{sys.version_info.majo
 
 venv:
 	@echo "Configuring standard virtual environment at .venv..."
-	@PUBLIC_APP="$(HOME)/public_html/homepage"; \
-	HOME_APP="$(HOME)/homepage"; \
+	@PUBLIC_APP="$(HOME)/public_html/homepage_app"; \
+	HOME_APP="$(HOME)/homepage_app"; \
 	\
 	mkdir -p "$$HOME_APP" "$$PUBLIC_APP" 2>/dev/null || true; \
 	\
@@ -46,7 +46,7 @@ venv:
 	fi
 	@echo "Virtual environment configuration complete."
 	@echo "Activation command:"
-	@echo "  source $(HOME)/public_html/homepage/.venv/bin/activate && cd $(HOME)/homepage"
+	@echo "  source $(HOME)/public_html/homepage_app/.venv/bin/activate && cd $(HOME)/homepage_app"
 
 lint:
 	-$(PIP) install pylint --break-system-packages 2>/dev/null || $(PIP) install --user pylint 2>/dev/null || $(PIP) install pylint 2>/dev/null || true
