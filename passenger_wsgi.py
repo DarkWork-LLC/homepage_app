@@ -35,5 +35,11 @@ for pattern in search_patterns:
         if site_packages not in sys.path:
             sys.path.insert(0, site_packages)
 
-# Import Flask application instance for Phusion Passenger
-from app import app as application
+try:
+    # Import Flask application instance for Phusion Passenger
+    from app import app as application
+except Exception as e:
+    import traceback
+    print("Error loading Flask application in passenger_wsgi.py:", file=sys.stderr)
+    traceback.print_exc(file=sys.stderr)
+    raise
