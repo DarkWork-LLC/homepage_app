@@ -72,15 +72,15 @@ deploy-namecheap: venv
 		rm -f "$$PUBLIC_APP_PATH" 2>/dev/null || true; \
 		ln -sfn "$$(pwd)" "$$PUBLIC_APP_PATH" 2>/dev/null || true; \
 	fi
-	@echo "Writing/updating .htaccess for CloudLinux Passenger..."
-	@echo '# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION BEGIN' > .htaccess
-	@echo '# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION END' >> .htaccess
-	@echo '<IfModule mod_rewrite.c>' >> .htaccess
-	@echo '    RewriteEngine On' >> .htaccess
-	@echo '    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]' >> .htaccess
-	@echo '    RewriteCond %{REQUEST_FILENAME} !-f' >> .htaccess
-	@echo '    RewriteRule ^(.*)$$ passenger_wsgi.py/$$1 [QSA,L]' >> .htaccess
-	@echo '</IfModule>' >> .htaccess
+	@echo "Writing/updating .htaccess for CloudLinux Passenger with Unix LF line endings..."
+	@printf '# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION BEGIN\n' > .htaccess
+	@printf '# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION END\n' >> .htaccess
+	@printf '<IfModule mod_rewrite.c>\n' >> .htaccess
+	@printf '    RewriteEngine On\n' >> .htaccess
+	@printf '    RewriteRule .* - [E=HTTP_AUTHORIZATION:%%{HTTP:Authorization}]\n' >> .htaccess
+	@printf '    RewriteCond %%{REQUEST_FILENAME} !-f\n' >> .htaccess
+	@printf '    RewriteRule ^(.*)$$ passenger_wsgi.py/$$1 [QSA,L]\n' >> .htaccess
+	@printf '</IfModule>\n' >> .htaccess
 	@APP_NAME="$$(basename "$$(pwd)")"; \
 	PUBLIC_HTML_PATH="$(HOME)/public_html/$$APP_NAME"; \
 	if [ -d "$(HOME)/public_html" ]; then \

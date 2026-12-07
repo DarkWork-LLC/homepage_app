@@ -49,5 +49,41 @@ class TestApp(unittest.TestCase):
         response = self.client.get('/dumb_phone/invalid_doc')
         self.assertEqual(response.status_code, 404)
 
+    def test_deployment_simulation(self):
+        """Simulate deployment checks: verify .htaccess, passenger_wsgi.py, and line endings."""
+        root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+        
+        htaccess_path = os.path.join(root_dir, '.htaccess')
+        wsgi_path = os.path.join(root_dir, 'passenger_wsgi.py')
+        reqs_path = os.path.join(root_dir, 'requirements.txt')
+
+        self.assertTrue(os.path.exists(htaccess_path), ".htaccess must exist")
+        self.assertTrue(os.path.exists(wsgi_path), "passenger_wsgi.py must exist")
+        self.assertTrue(os.path.exists(reqs_path), "requirements.txt must exist")
+
+        # Check line endings (ensure Unix LF '\n', no CRLF '\r\n')
+        with open(htaccess_path, 'rb') as f:
+            content = f.read()
+            self.assertNotIn(b'\r\n', content, ".htaccess should use Unix LF line endings")
+
+        with open(wsgi_path, 'rb') as f:
+            content = f.read()
+            self.assertNotIn(b'\r\n', content, "passenger_wsgi.py should use Unix LF line endings")
+
+        # Verify passenger_wsgi.py successfully exposes 'application'
+        namespace = {}
+        with open(wsgi_path, 'r', encoding='utf-8') as f:
+            code_str = f.read()
+        
+        # Execute passenger_wsgi.py in isolated namespace with sys.path modified
+        old_sys_path = sys.path.copy()
+        try:
+            sys.path.insert(0, root_dir)
+            exec(code_str, namespace)
+            self.assertIn('application', namespace, "passenger_wsgi.py must define 'application'")
+            self.assertIsNotNone(namespace['application'], "'application' must not be None")
+        finally:
+            sys.path = old_sys_path
+
 if __name__ == '__main__':
     unittest.main()

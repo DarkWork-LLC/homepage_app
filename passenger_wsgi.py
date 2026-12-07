@@ -1,23 +1,27 @@
-"""WSGI entry point for PythonAnywhere deployment."""
+"""WSGI entry point for Namecheap (Phusion Passenger) hosting."""
 
 import sys
 import os
+import glob
 
-# Try multiple possible project locations
-possible_paths = [
-    '/home/darknewm/homepage_app/src',
-    #'/home/darknewm/src',
-]
+# Add application root and src directories to Python path
+try:
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+except NameError:
+    current_dir = os.getcwd()
 
-for path in possible_paths:
-    if os.path.exists(path) and path not in sys.path:
-        sys.path.insert(0, path)
-        break
+src_dir = os.path.join(current_dir, 'src')
 
-# Also try to find the src directory relative to the WSGI file
-wsgi_dir = os.path.dirname(os.path.abspath(__file__))
-src_dir = os.path.join(os.path.dirname(wsgi_dir), 'src')
-if os.path.exists(src_dir) and src_dir not in sys.path:
+if current_dir not in sys.path:
+    sys.path.insert(0, current_dir)
+
+if src_dir not in sys.path:
     sys.path.insert(0, src_dir)
 
+# Dynamically load virtualenv site-packages if present
+for site_packages in glob.glob(os.path.join(current_dir, '.venv', 'lib', 'python*', 'site-packages')):
+    if site_packages not in sys.path:
+        sys.path.insert(0, site_packages)
+
+# Import Flask application instance for Phusion Passenger
 from app import app as application
