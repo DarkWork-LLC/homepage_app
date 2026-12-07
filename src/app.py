@@ -7,6 +7,7 @@ from datetime import datetime
 from flask import Flask, render_template, abort
 
 app = Flask(__name__)
+app.name = 'app'
 
 PROJECTS = [
     'dumb_phone',

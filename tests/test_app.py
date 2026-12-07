@@ -2,8 +2,9 @@ import unittest
 import sys
 import os
 
-# Add src to path so we can import app
+# Add src and root to path so we can import app and homepage_app
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
 from app import app, PROJECTS, DOC_TYPES
 
@@ -11,6 +12,13 @@ class TestApp(unittest.TestCase):
     def setUp(self):
         app.config['TESTING'] = True
         self.client = app.test_client()
+
+    def test_homepage_app_import(self):
+        """Test importing app from homepage_app package."""
+        import homepage_app
+        self.assertIsNotNone(homepage_app.app)
+        from homepage_app import app as hp_app
+        self.assertEqual(app.name, hp_app.name)
 
     def test_home(self):
         """Test the home page."""
