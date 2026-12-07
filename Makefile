@@ -11,11 +11,22 @@ PYTHON_VERSION ?= $(shell python3 -c 'import sys; print(f"{sys.version_info.majo
 
 venv:
 	@echo "Configuring standard virtual environment at .venv..."
-	@HOME_APP="$(HOME)/homepage_app"; \
+	@unset VIRTUAL_ENV; \
+	HOME_APP="$(HOME)/homepage_app"; \
 	mkdir -p "$$HOME_APP" 2>/dev/null || true; \
-	if [ ! -d ".venv" ] || [ ! -f ".venv/bin/python" ]; then \
+	if [ ! -f ".venv/bin/activate" ]; then \
 		echo "Creating virtualenv at .venv..."; \
+		rm -rf .venv; \
 		$(PYTHON) -m venv ".venv" 2>/dev/null || virtualenv ".venv" 2>/dev/null || python3 -m venv ".venv" 2>/dev/null || true; \
+	fi; \
+	if [ ! -f ".venv/bin/activate" ]; then \
+		echo "Creating activate script fallback..."; \
+		mkdir -p .venv/bin; \
+		echo '#!/bin/sh' > .venv/bin/activate; \
+		echo 'deactivate () { unset -f deactivate ; [ -n "${_OLD_VIRTUAL_PATH:-}" ] && PATH="${_OLD_VIRTUAL_PATH:-}" && unset _OLD_VIRTUAL_PATH ; }' >> .venv/bin/activate; \
+		echo '_OLD_VIRTUAL_PATH="$PATH"' >> .venv/bin/activate; \
+		echo 'PATH="$(dirname "$0")/../bin:$PATH"' >> .venv/bin/activate; \
+		echo 'export PATH' >> .venv/bin/activate; \
 	fi; \
 	VENV_PIP=".venv/bin/pip"; \
 	if [ -f "$$VENV_PIP" ]; then \
