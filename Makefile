@@ -11,33 +11,13 @@ PYTHON_VERSION ?= $(shell python3 -c 'import sys; print(f"{sys.version_info.majo
 
 venv:
 	@echo "Configuring standard virtual environment at .venv..."
-	@PUBLIC_APP="$(HOME)/public_html/homepage_app"; \
-	HOME_APP="$(HOME)/homepage_app"; \
-	\
-	mkdir -p "$$HOME_APP" "$$PUBLIC_APP" 2>/dev/null || true; \
-	\
-	if [ "$$PWD" != "$$HOME_APP" ]; then \
-		if [ ! -L "$$HOME_APP" ]; then \
-			rm -rf "$$HOME_APP" 2>/dev/null || true; \
-			ln -sfn "$$PWD" "$$HOME_APP" 2>/dev/null || true; \
-		fi; \
+	@HOME_APP="$(HOME)/homepage_app"; \
+	mkdir -p "$$HOME_APP" 2>/dev/null || true; \
+	if [ ! -d ".venv" ] || [ ! -f ".venv/bin/python" ]; then \
+		echo "Creating virtualenv at .venv..."; \
+		$(PYTHON) -m venv ".venv" 2>/dev/null || virtualenv ".venv" 2>/dev/null || python3 -m venv ".venv" 2>/dev/null || true; \
 	fi; \
-	\
-	if [ ! -d "$$PUBLIC_APP/.venv" ] || [ ! -f "$$PUBLIC_APP/.venv/bin/python" ]; then \
-		echo "Creating virtualenv at $$PUBLIC_APP/.venv..."; \
-		$(PYTHON) -m venv "$$PUBLIC_APP/.venv" 2>/dev/null || virtualenv "$$PUBLIC_APP/.venv" 2>/dev/null || python3 -m venv "$$PUBLIC_APP/.venv" 2>/dev/null || true; \
-	fi; \
-	\
-	if [ "$$PWD/.venv" != "$$PUBLIC_APP/.venv" ]; then \
-		rm -rf ".venv" 2>/dev/null || true; \
-		ln -sfn "$$PUBLIC_APP/.venv" ".venv" 2>/dev/null || cp -r "$$PUBLIC_APP/.venv" ".venv" 2>/dev/null || true; \
-	fi; \
-	\
-	VENV_PIP="$$PUBLIC_APP/.venv/bin/pip"; \
-	if [ ! -f "$$VENV_PIP" ]; then \
-		VENV_PIP=".venv/bin/pip"; \
-	fi; \
-	\
+	VENV_PIP=".venv/bin/pip"; \
 	if [ -f "$$VENV_PIP" ]; then \
 		echo "Installing requirements using $$VENV_PIP..."; \
 		"$$VENV_PIP" install -r requirements.txt 2>/dev/null || $$VENV_PIP install --user -r requirements.txt 2>/dev/null || true; \
@@ -46,7 +26,7 @@ venv:
 	fi
 	@echo "Virtual environment configuration complete."
 	@echo "Activation command:"
-	@echo "  source $(HOME)/public_html/homepage_app/.venv/bin/activate && cd $(HOME)/homepage_app"
+	@echo "  source $(HOME)/homepage_app/.venv/bin/activate && cd $(HOME)/homepage_app"
 
 lint:
 	-$(PIP) install pylint --break-system-packages 2>/dev/null || $(PIP) install --user pylint 2>/dev/null || $(PIP) install pylint 2>/dev/null || true
