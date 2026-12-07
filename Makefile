@@ -68,6 +68,9 @@ deploy-namecheap: venv
 	@printf '    RewriteCond %%{REQUEST_FILENAME} !-f\n' >> .htaccess
 	@printf '    RewriteRule ^(.*)$$ passenger_wsgi.py/$$1 [QSA,L]\n' >> .htaccess
 	@printf '</IfModule>\n' >> .htaccess
+	@if [ -d "$(HOME)/public_html" ]; then \
+		cp .htaccess "$(HOME)/public_html/.htaccess" 2>/dev/null || true; \
+	fi
 	@echo "Installing requirements into virtual environment..."
 	@VENV_PIP=""; \
 	for p in .venv/bin/pip $(HOME)/virtualenv/homepage_app/*/bin/pip $(HOME)/virtualenv/public_html/homepage_app/*/bin/pip; do \
@@ -83,8 +86,8 @@ deploy-namecheap: venv
 		echo "Attempting standard pip install..."; \
 		$(PIP) install -r requirements.txt --user 2>/dev/null || $(PIP) install -r requirements.txt --break-system-packages 2>/dev/null || $(PIP) install -r requirements.txt || true; \
 	fi
-	mkdir -p tmp
-	touch tmp/restart.txt
+	mkdir -p tmp $(HOME)/public_html/tmp
+	touch tmp/restart.txt $(HOME)/public_html/tmp/restart.txt
 	-touch passenger_wsgi.py
 	@echo "Deployment to Namecheap completed successfully."
 
