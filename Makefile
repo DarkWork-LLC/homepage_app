@@ -96,9 +96,11 @@ deploy-namecheap: venv
 		mkdir -p "$$PUBLIC_HTML_PATH" 2>/dev/null || true; \
 		cp .htaccess "$$PUBLIC_HTML_PATH/.htaccess" 2>/dev/null || true; \
 		cp passenger_wsgi.py "$$PUBLIC_HTML_PATH/passenger_wsgi.py" 2>/dev/null || true; \
+		cp .htaccess "$(HOME)/public_html/.htaccess" 2>/dev/null || true; \
+		cp passenger_wsgi.py "$(HOME)/public_html/passenger_wsgi.py" 2>/dev/null || true; \
 	fi
-	mkdir -p tmp
-	touch tmp/restart.txt
+	mkdir -p tmp $(HOME)/public_html/tmp
+	touch tmp/restart.txt $(HOME)/public_html/tmp/restart.txt
 	-touch passenger_wsgi.py
 	@echo "Deployment to Namecheap completed successfully."
 
