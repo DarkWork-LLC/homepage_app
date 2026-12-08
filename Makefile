@@ -14,26 +14,23 @@ venv:
 	@unset VIRTUAL_ENV; \
 	HOME_APP="$(HOME)/homepage_app"; \
 	mkdir -p "$$HOME_APP" 2>/dev/null || true; \
-	if [ ! -f ".venv/bin/activate" ]; then \
+	if [ ! -f ".venv/bin/python" ]; then \
 		echo "Creating virtualenv at .venv..."; \
 		rm -rf .venv; \
-		$(PYTHON) -m venv ".venv" 2>/dev/null || virtualenv ".venv" 2>/dev/null || python3 -m venv ".venv" 2>/dev/null || true; \
+		python3 -m venv --system-site-packages --clear ".venv" 2>/dev/null || virtualenv --system-site-packages .venv 2>/dev/null || python3 -m venv ".venv" 2>/dev/null || true; \
 	fi; \
-	if [ ! -f ".venv/bin/activate" ]; then \
-		echo "Creating activate script fallback..."; \
-		mkdir -p .venv/bin; \
-		echo '#!/bin/sh' > .venv/bin/activate; \
-		echo 'deactivate () { unset -f deactivate ; [ -n "${_OLD_VIRTUAL_PATH:-}" ] && PATH="${_OLD_VIRTUAL_PATH:-}" && unset _OLD_VIRTUAL_PATH ; }' >> .venv/bin/activate; \
-		echo '_OLD_VIRTUAL_PATH="$PATH"' >> .venv/bin/activate; \
-		echo 'PATH="$(dirname "$0")/../bin:$PATH"' >> .venv/bin/activate; \
-		echo 'export PATH' >> .venv/bin/activate; \
+	if [ ! -f ".venv/bin/pip" ]; then \
+		echo "Bootstrapping pip in virtualenv..."; \
+		.venv/bin/python -m ensurepip --upgrade 2>/dev/null || true; \
 	fi; \
 	VENV_PIP=".venv/bin/pip"; \
 	if [ -f "$$VENV_PIP" ]; then \
-		echo "Installing requirements using $$VENV_PIP..."; \
-		"$$VENV_PIP" install -r requirements.txt 2>/dev/null || $$VENV_PIP install --user -r requirements.txt 2>/dev/null || true; \
+		echo "Installing requirements into .venv using $$VENV_PIP..."; \
+		"$$VENV_PIP" install --upgrade pip 2>/dev/null || true; \
+		"$$VENV_PIP" install -r requirements.txt || "$$VENV_PIP" install --user -r requirements.txt || true; \
 	else \
-		$(PIP) install --user -r requirements.txt --break-system-packages 2>/dev/null || $(PIP) install --user -r requirements.txt 2>/dev/null || true; \
+		echo "Fallback pip install..."; \
+		python3 -m pip install -r requirements.txt --user 2>/dev/null || python3 -m pip install -r requirements.txt --break-system-packages 2>/dev/null || python3 -m pip install -r requirements.txt || true; \
 	fi
 	@echo "Virtual environment configuration complete."
 	@echo "Activation command:"
@@ -86,9 +83,20 @@ deploy-namecheap: venv
 		echo "Attempting standard pip install..."; \
 		$(PIP) install -r requirements.txt --user 2>/dev/null || $(PIP) install -r requirements.txt --break-system-packages 2>/dev/null || $(PIP) install -r requirements.txt || true; \
 	fi
+	@echo "Updating passenger_wsgi.py with virtualenv python shebang..."
+	@PYTHON_INTERP=""; \
+	for p in .venv/bin/python $(HOME)/virtualenv/homepage_app/*/bin/python $(HOME)/virtualenv/public_html/homepage_app/*/bin/python; do \
+		if [ -x "$$p" ]; then \
+			PYTHON_INTERP="$$p"; \
+			break; \
+		fi; \
+	done; \
+	if [ -z "$$PYTHON_INTERP" ]; then \
+		PYTHON_INTERP="$$(which python3 || echo "/usr/bin/python3")"; \
+	fi; \
+	{ printf '#!%s\n' "$$PYTHON_INTERP"; grep -v '^#!' passenger_wsgi.py; } > passenger_wsgi.py.tmp && mv passenger_wsgi.py.tmp passenger_wsgi.py
 	mkdir -p tmp $(HOME)/public_html/tmp
 	touch tmp/restart.txt $(HOME)/public_html/tmp/restart.txt
-	-touch passenger_wsgi.py
 	@echo "Deployment to Namecheap completed successfully."
 
 namecheap: deploy-namecheap
@@ -110,15 +118,15 @@ help:
 	@echo ""
 	@echo "Configuration:"
 	@echo "  PORT   - Port number for the application (default: 5000)"
-	@echo "           Usage: make run PORT=8080"
-	@echo "  PYTHON - Python binary to use (default: python3)"
+	@echo "           Usage: make venv && make run PORT=8080"
+	@echo "  PYTHON - Python binary to use"
 	@echo "  all              - Run lint, test, build, and run in sequence"
 	@echo "  build            - Kill running instances and install dependencies"
 	@echo "  clean            - Kill running instances and remove .pyc files"
 	@echo "  deploy-namecheap - Deploy application to Namecheap hosting via terminal (aliases: namecheap, deploy)"
 	@echo "  help             - Show this help message"
-	@echo "  kill             - Kill any running Flask application instances"
-	@echo "  lint             - Install and run pylint on src/app.py (skipped if unavailable)"
+	@echo "  kill             - Keyword/process killer for app instances"
+	@echo "  lint             - Lint application code"
 	@echo "  run              - Run the application on port $(PORT)"
 	@echo "  test             - Run unit tests"
 	@echo "  venv             - Create virtual environment and install requirements"
