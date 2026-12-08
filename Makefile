@@ -25,7 +25,7 @@ venv:
 	fi; \
 	VENV_PIP=".venv/bin/pip"; \
 	if [ -f "$$VENV_PIP" ]; then \
-		echo "Installing Django requirements into .venv using $$VENV_PIP..."; \
+		echo "Installing Flask requirements into .venv using $$VENV_PIP..."; \
 		"$$VENV_PIP" install --upgrade pip 2>/dev/null || true; \
 		"$$VENV_PIP" install -r requirements.txt || "$$VENV_PIP" install --user -r requirements.txt || true; \
 	else \
@@ -53,21 +53,33 @@ run:
 	$(PYTHON) src/app.py --port $(PORT)
 
 deploy-namecheap: venv
-	@echo "Deploying Python 3.13 Django application to Namecheap hosting..."
+	@echo "Deploying Python 3.13 Flask application to Namecheap hosting..."
 	git pull
-	@echo "Writing/updating .htaccess for CloudLinux Passenger with Unix LF line endings..."
-	@printf '# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION BEGIN\n' > .htaccess
-	@printf '# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION END\n' >> .htaccess
-	@printf '<IfModule mod_rewrite.c>\n' >> .htaccess
-	@printf '    RewriteEngine On\n' >> .htaccess
-	@printf '    RewriteRule .* - [E=HTTP_AUTHORIZATION:%%{HTTP:Authorization}]\n' >> .htaccess
-	@printf '    RewriteCond %%{REQUEST_FILENAME} !-f\n' >> .htaccess
-	@printf '    RewriteRule ^(.*)$$ passenger_wsgi.py/$$1 [QSA,L]\n' >> .htaccess
-	@printf '</IfModule>\n' >> .htaccess
-	@if [ -d "$(HOME)/public_html" ]; then \
-		cp .htaccess "$(HOME)/public_html/.htaccess" 2>/dev/null || true; \
-	fi
-	@echo "Installing Django requirements into Python 3.13 virtual environment..."
+	@echo "Updating .htaccess for Phusion Passenger on Namecheap hosting..."
+	@$(PYTHON) -c '\
+import os, re; \
+repo_ht = ".htaccess"; \
+pub_dir = os.path.expanduser("~/public_html"); \
+pub_ht = os.path.join(pub_dir, ".htaccess"); \
+if os.path.isdir(pub_dir): \
+    if not os.path.exists(pub_ht): \
+        if os.path.exists(repo_ht): \
+            with open(repo_ht, "r", encoding="utf-8") as f: content = f.read(); \
+            with open(pub_ht, "w", encoding="utf-8", newline="\n") as f: f.write(content); \
+            print("Copied repo .htaccess to public_html/.htaccess"); \
+    else: \
+        with open(pub_ht, "r", encoding="utf-8") as f: pub_content = f.read(); \
+        with open(repo_ht, "r", encoding="utf-8") as f: repo_content = f.read(); \
+        if "passenger_wsgi.py" not in pub_content: \
+            rewrite_match = re.search(r"<IfModule mod_rewrite\.c>.*?</IfModule>", repo_content, re.DOTALL); \
+            if rewrite_match: \
+                new_pub = pub_content.rstrip() + "\n\n" + rewrite_match.group(0) + "\n"; \
+                with open(pub_ht, "w", encoding="utf-8", newline="\n") as f: f.write(new_pub); \
+                print("Appended Passenger mod_rewrite rules to existing public_html/.htaccess"); \
+        else: \
+            print("Existing public_html/.htaccess already contains Passenger rewrite rules. Preserved existing configuration."); \
+'
+	@echo "Installing Flask requirements into Python 3.13 virtual environment..."
 	@VENV_PIP=""; \
 	for p in .venv/bin/pip $(HOME)/virtualenv/homepage_app/3.13/bin/pip $(HOME)/virtualenv/homepage_app/*/bin/pip; do \
 		if [ -f "$$p" ]; then \

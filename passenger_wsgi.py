@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WSGI entry point for Django project (Python 3.13) on Namecheap (Phusion Passenger)."""
+"""WSGI entry point for Flask project (Python 3.13) on Namecheap (Phusion Passenger)."""
 
 import sys
 import os
@@ -20,7 +20,7 @@ if SRC_DIR not in sys.path:
 
 # Explicitly add Python 3.13 virtual environment site-packages on Namecheap/cPanel
 HOME = os.path.expanduser('~')
-PYTHON_VERSION = '3.13'
+PYTHON_VERSION = f"{sys.version_info.major}.{sys.version_info.minor}"
 VENV_SITE_PACKAGES = os.path.join(HOME, 'virtualenv', 'homepage_app', PYTHON_VERSION, 'lib', f'python{PYTHON_VERSION}', 'site-packages')
 LOCAL_VENV_SITE_PACKAGES = os.path.join(CURRENT_DIR, '.venv', 'lib', f'python{PYTHON_VERSION}', 'site-packages')
 
@@ -28,15 +28,11 @@ for site_packages in [VENV_SITE_PACKAGES, LOCAL_VENV_SITE_PACKAGES]:
     if os.path.exists(site_packages) and site_packages not in sys.path:
         sys.path.insert(0, site_packages)
 
-# Configure Django settings module
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'settings')
-
-# Initialize Django WSGI application
+# Initialize Flask WSGI application
 try:
-    from django.core.wsgi import get_wsgi_application
-    application = get_wsgi_application()
+    from app import app as application
 except Exception as e:
     import traceback
-    print("CRITICAL: Failed to load Django WSGI application in passenger_wsgi.py:", file=sys.stderr)
+    print("CRITICAL: Failed to load Flask WSGI application in passenger_wsgi.py:", file=sys.stderr)
     traceback.print_exc(file=sys.stderr)
     raise
