@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """WSGI entry point for Flask project (Python 3.13) on Namecheap (Phusion Passenger)."""
 
-import sys
+import glob
 import os
+import sys
 
 # Get absolute path of current directory
 try:
@@ -18,13 +19,20 @@ if CURRENT_DIR not in sys.path:
 if SRC_DIR not in sys.path:
     sys.path.insert(0, SRC_DIR)
 
-# Explicitly add Python 3.13 virtual environment site-packages on Namecheap/cPanel
+# Dynamically discover and add virtual environment site-packages on Namecheap/cPanel
 HOME = os.path.expanduser('~')
-PYTHON_VERSION = f"{sys.version_info.major}.{sys.version_info.minor}"
-VENV_SITE_PACKAGES = os.path.join(HOME, 'virtualenv', 'homepage_app', PYTHON_VERSION, 'lib', f'python{PYTHON_VERSION}', 'site-packages')
-LOCAL_VENV_SITE_PACKAGES = os.path.join(CURRENT_DIR, '.venv', 'lib', f'python{PYTHON_VERSION}', 'site-packages')
+possible_site_packages = []
 
-for site_packages in [VENV_SITE_PACKAGES, LOCAL_VENV_SITE_PACKAGES]:
+# 1. Search cPanel virtualenv paths: ~/virtualenv/homepage_app/*/lib/python*/site-packages
+cpanel_venv_dir = os.path.join(HOME, 'virtualenv', 'homepage_app')
+if os.path.isdir(cpanel_venv_dir):
+    possible_site_packages.extend(glob.glob(os.path.join(cpanel_venv_dir, '*', 'lib', 'python*', 'site-packages')))
+
+# 2. Search local .venv paths: .venv/lib*/python*/site-packages
+for venv_base in [CURRENT_DIR, os.path.join(HOME, 'homepage_app')]:
+    possible_site_packages.extend(glob.glob(os.path.join(venv_base, '.venv', 'lib*', 'python*', 'site-packages')))
+
+for site_packages in possible_site_packages:
     if os.path.exists(site_packages) and site_packages not in sys.path:
         sys.path.insert(0, site_packages)
 
