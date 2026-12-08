@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""WSGI entry point for Flask project (Python 3.13) on Namecheap (Phusion Passenger)."""
+"""WSGI entry point for Phusion Passenger on Namecheap hosting."""
 
 import glob
 import os
 import sys
+import traceback
+from datetime import datetime
 
 # Get absolute path of current directory
 try:
@@ -11,36 +13,63 @@ try:
 except NameError:
     CURRENT_DIR = os.getcwd()
 
-SRC_DIR = os.path.join(CURRENT_DIR, 'src')
-
-# Add application root and src directory to Python path
-if CURRENT_DIR not in sys.path:
-    sys.path.insert(0, CURRENT_DIR)
-if SRC_DIR not in sys.path:
-    sys.path.insert(0, SRC_DIR)
-
-# Dynamically discover and add virtual environment site-packages on Namecheap/cPanel
 HOME = os.path.expanduser('~')
-possible_site_packages = []
 
-# 1. Search cPanel virtualenv paths: ~/virtualenv/homepage_app/*/lib/python*/site-packages
-cpanel_venv_dir = os.path.join(HOME, 'virtualenv', 'homepage_app')
-if os.path.isdir(cpanel_venv_dir):
-    possible_site_packages.extend(glob.glob(os.path.join(cpanel_venv_dir, '*', 'lib', 'python*', 'site-packages')))
 
-# 2. Search local .venv paths: .venv/lib*/python*/site-packages
-for venv_base in [CURRENT_DIR, os.path.join(HOME, 'homepage_app')]:
-    possible_site_packages.extend(glob.glob(os.path.join(venv_base, '.venv', 'lib*', 'python*', 'site-packages')))
+def log_error(err_str):
+    """Write startup errors to passenger_error.log for server debugging."""
+    for log_dir in [CURRENT_DIR, os.path.join(HOME, 'homepage_app'), os.path.join(HOME, 'public_html')]:
+        if os.path.isdir(log_dir):
+            try:
+                log_file = os.path.join(log_dir, 'passenger_error.log')
+                with open(log_file, 'a', encoding='utf-8') as f:
+                    f.write(f"[{datetime.now().isoformat()}] WSGI ERROR:\n{err_str}\n\n")
+            except Exception:
+                pass
 
-for site_packages in possible_site_packages:
-    if os.path.exists(site_packages) and site_packages not in sys.path:
-        sys.path.insert(0, site_packages)
 
-# Initialize Flask WSGI application
 try:
+    # Candidate project directories (both local directory and standard homepage_app location)
+    candidate_dirs = [
+        CURRENT_DIR,
+        os.path.join(HOME, 'homepage_app'),
+        os.path.join(HOME, 'public_html')
+    ]
+
+    for pdir in candidate_dirs:
+        if os.path.isdir(pdir) and pdir not in sys.path:
+            sys.path.insert(0, pdir)
+        src_dir = os.path.join(pdir, 'src')
+        if os.path.isdir(src_dir) and src_dir not in sys.path:
+            sys.path.insert(0, src_dir)
+
+    # Dynamically discover and add virtual environment site-packages on Namecheap/cPanel
+    possible_site_packages = []
+
+    # 1. Search cPanel virtualenv paths: ~/virtualenv/homepage_app/*/lib/python*/site-packages
+    cpanel_venv_dir = os.path.join(HOME, 'virtualenv', 'homepage_app')
+    if os.path.isdir(cpanel_venv_dir):
+        possible_site_packages.extend(glob.glob(os.path.join(cpanel_venv_dir, '*', 'lib', 'python*', 'site-packages')))
+
+    # 2. Search local .venv paths: .venv/lib*/python*/site-packages
+    for venv_base in candidate_dirs:
+        possible_site_packages.extend(glob.glob(os.path.join(venv_base, '.venv', 'lib*', 'python*', 'site-packages')))
+
+    for site_packages in possible_site_packages:
+        if os.path.exists(site_packages) and site_packages not in sys.path:
+            sys.path.insert(0, site_packages)
+
+    # Initialize Flask WSGI application
     from app import app as application
-except Exception as e:
-    import traceback
-    print("CRITICAL: Failed to load Flask WSGI application in passenger_wsgi.py:", file=sys.stderr)
-    traceback.print_exc(file=sys.stderr)
-    raise
+
+except Exception:
+    err_tb = traceback.format_exc()
+    log_error(err_tb)
+    sys.stderr.write(err_tb)
+
+    def application(environ, start_response):
+        """Fallback WSGI application to render error trace on 500 status."""
+        status = '500 Internal Server Error'
+        headers = [('Content-Type', 'text/plain; charset=utf-8')]
+        start_response(status, headers)
+        return [f"Phusion Passenger WSGI Application Load Error:\n\n{err_tb}".encode('utf-8')]

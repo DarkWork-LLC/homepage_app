@@ -84,6 +84,9 @@ deploy-namecheap: venv
 		PYTHON_INTERP="$$(which python3.13 || which python3 || echo "/usr/bin/python3")"; \
 	fi; \
 	{ printf '#!%s\n' "$$PYTHON_INTERP"; grep -v '^#!' passenger_wsgi.py; } > passenger_wsgi.py.tmp && mv passenger_wsgi.py.tmp passenger_wsgi.py
+	@if [ -d "$(HOME)/public_html" ]; then \
+		cp passenger_wsgi.py "$(HOME)/public_html/passenger_wsgi.py" 2>/dev/null || true; \
+	fi
 	mkdir -p tmp $(HOME)/public_html/tmp
 	touch tmp/restart.txt $(HOME)/public_html/tmp/restart.txt
 	@echo "Deployment to Namecheap completed successfully."
