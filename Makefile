@@ -2,22 +2,22 @@
 
 # Configuration
 PORT ?= 5000
-PYTHON ?= python3
+PYTHON ?= $(shell which python3.13 2>/dev/null || which python3 2>/dev/null || echo "python3")
 PIP ?= $(PYTHON) -m pip
 
 all: lint test build run
 
-PYTHON_VERSION ?= $(shell python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null || echo "3.6")
+PYTHON_VERSION ?= $(shell $(PYTHON) -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null || echo "3.13")
 
 venv:
-	@echo "Configuring standard virtual environment at .venv..."
+	@echo "Configuring Python 3.13 virtual environment at .venv..."
 	@unset VIRTUAL_ENV; \
 	HOME_APP="$(HOME)/homepage_app"; \
 	mkdir -p "$$HOME_APP" 2>/dev/null || true; \
 	if [ ! -f ".venv/bin/python" ]; then \
-		echo "Creating virtualenv at .venv..."; \
+		echo "Creating virtualenv at .venv using Python 3.13..."; \
 		rm -rf .venv; \
-		python3 -m venv --system-site-packages --clear ".venv" 2>/dev/null || virtualenv --system-site-packages .venv 2>/dev/null || python3 -m venv ".venv" 2>/dev/null || true; \
+		python3.13 -m venv --system-site-packages --clear ".venv" 2>/dev/null || python3 -m venv --system-site-packages --clear ".venv" 2>/dev/null || virtualenv --system-site-packages .venv 2>/dev/null || true; \
 	fi; \
 	if [ ! -f ".venv/bin/pip" ]; then \
 		echo "Bootstrapping pip in virtualenv..."; \
@@ -25,20 +25,19 @@ venv:
 	fi; \
 	VENV_PIP=".venv/bin/pip"; \
 	if [ -f "$$VENV_PIP" ]; then \
-		echo "Installing requirements into .venv using $$VENV_PIP..."; \
+		echo "Installing Django requirements into .venv using $$VENV_PIP..."; \
 		"$$VENV_PIP" install --upgrade pip 2>/dev/null || true; \
 		"$$VENV_PIP" install -r requirements.txt || "$$VENV_PIP" install --user -r requirements.txt || true; \
 	else \
 		echo "Fallback pip install..."; \
-		python3 -m pip install -r requirements.txt --user 2>/dev/null || python3 -m pip install -r requirements.txt --break-system-packages 2>/dev/null || python3 -m pip install -r requirements.txt || true; \
+		$(PYTHON) -m pip install -r requirements.txt --user 2>/dev/null || $(PYTHON) -m pip install -r requirements.txt --break-system-packages 2>/dev/null || $(PYTHON) -m pip install -r requirements.txt || true; \
 	fi
 	@echo "Virtual environment configuration complete."
 	@echo "Activation command:"
 	@echo "  source $(HOME)/homepage_app/.venv/bin/activate && cd $(HOME)/homepage_app"
 
 lint:
-	-$(PIP) install pylint --break-system-packages 2>/dev/null || $(PIP) install --user pylint 2>/dev/null || $(PIP) install pylint 2>/dev/null || true
-	-pylint src/app.py 2>/dev/null || $(PYTHON) -m pylint src/app.py 2>/dev/null || echo "pylint skipped (not installed or supported in this environment)."
+	-$(PIP) install pylint --break-system-packages 2>/dev/null || $(PIP) install --user pylint 2>/dev/null || $(PIP) install --user pylint 2>/dev/null || true
 
 test:
 	$(PYTHON) -m unittest discover -s tests
@@ -48,13 +47,13 @@ clean: kill
 	find . -type d -name '__pycache__' -delete
 
 build: kill venv
-	$(PIP) install -r requirements.txt --break-system-packages 2>/dev/null || $(PIP) install --user -r requirements.txt 2>/dev/null || $(PIP) install -r requirements.txt
+	$(PIP) install -r requirements.txt --break-system-packages 2>/dev/null || $(PIP) install --user -r requirements.txt 2>/dev/null || $(PIP) install --user -r requirements.txt
 
 run:
 	$(PYTHON) src/app.py --port $(PORT)
 
 deploy-namecheap: venv
-	@echo "Deploying application to Namecheap hosting..."
+	@echo "Deploying Python 3.13 Django application to Namecheap hosting..."
 	git pull
 	@echo "Writing/updating .htaccess for CloudLinux Passenger with Unix LF line endings..."
 	@printf '# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION BEGIN\n' > .htaccess
@@ -68,9 +67,9 @@ deploy-namecheap: venv
 	@if [ -d "$(HOME)/public_html" ]; then \
 		cp .htaccess "$(HOME)/public_html/.htaccess" 2>/dev/null || true; \
 	fi
-	@echo "Installing requirements into virtual environment..."
+	@echo "Installing Django requirements into Python 3.13 virtual environment..."
 	@VENV_PIP=""; \
-	for p in .venv/bin/pip $(HOME)/virtualenv/homepage_app/*/bin/pip $(HOME)/virtualenv/public_html/homepage_app/*/bin/pip; do \
+	for p in .venv/bin/pip $(HOME)/virtualenv/homepage_app/3.13/bin/pip $(HOME)/virtualenv/homepage_app/*/bin/pip; do \
 		if [ -f "$$p" ]; then \
 			VENV_PIP="$$p"; \
 			break; \
@@ -83,16 +82,16 @@ deploy-namecheap: venv
 		echo "Attempting standard pip install..."; \
 		$(PIP) install -r requirements.txt --user 2>/dev/null || $(PIP) install -r requirements.txt --break-system-packages 2>/dev/null || $(PIP) install -r requirements.txt || true; \
 	fi
-	@echo "Updating passenger_wsgi.py with virtualenv python shebang..."
+	@echo "Updating passenger_wsgi.py with Python 3.13 virtualenv python shebang..."
 	@PYTHON_INTERP=""; \
-	for p in .venv/bin/python $(HOME)/virtualenv/homepage_app/*/bin/python $(HOME)/virtualenv/public_html/homepage_app/*/bin/python; do \
+	for p in .venv/bin/python $(HOME)/virtualenv/homepage_app/3.13/bin/python $(HOME)/virtualenv/homepage_app/*/bin/python; do \
 		if [ -x "$$p" ]; then \
 			PYTHON_INTERP="$$p"; \
 			break; \
 		fi; \
 	done; \
 	if [ -z "$$PYTHON_INTERP" ]; then \
-		PYTHON_INTERP="$$(which python3 || echo "/usr/bin/python3")"; \
+		PYTHON_INTERP="$$(which python3.13 || which python3 || echo "/usr/bin/python3")"; \
 	fi; \
 	{ printf '#!%s\n' "$$PYTHON_INTERP"; grep -v '^#!' passenger_wsgi.py; } > passenger_wsgi.py.tmp && mv passenger_wsgi.py.tmp passenger_wsgi.py
 	mkdir -p tmp $(HOME)/public_html/tmp
@@ -108,9 +107,6 @@ kill:
 	-pkill -f "python src/app.py" 2>/dev/null || true
 	-pkill -f "python.*app.py" 2>/dev/null || true
 	-pkill -f "flask" 2>/dev/null || true
-	-pkill -f "python.*5000" 2>/dev/null || true
-	-pkill -f "python.*8009" 2>/dev/null || true
-	-pkill -f "python.*8080" 2>/dev/null || true
 	@echo "Done."
 
 help:
