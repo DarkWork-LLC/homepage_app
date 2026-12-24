@@ -4,6 +4,12 @@
 import os
 import sys
 
+# Prevent infinite self-import recursion caused by cPanel passenger stubs
+if getattr(sys, '_passenger_wsgi_loading', False):
+    from app import app as application
+else:
+    sys._passenger_wsgi_loading = True
+
 # Fix cPanel / LiteSpeed FCGI PYTHONHOME mismatch where PYTHONHOME points to a non-existent python version
 if 'PYTHONHOME' in os.environ:
     ph = os.environ['PYTHONHOME']
