@@ -1,8 +1,0 @@
-# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION BEGIN
-# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION END
-<IfModule mod_rewrite.c>
-    RewriteEngine On
-    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
-    RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteRule ^(.*)$ passenger_wsgi.py/$1 [QSA,L]
-</IfModule>

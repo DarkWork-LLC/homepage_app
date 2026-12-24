@@ -1,0 +1,100 @@
+{
+  "description": "Configuration for alleyway rooms and exploration",
+  "rooms": {
+    "entrance": {
+      "title": "Dark Alley Entrance",
+      "description": "You stand at the entrance of a dark alleyway. Shadows dance under flickering neon signs.",
+      "exits": {"north": "dead_end", "south": "city", "east": "side_street", "west": "dumpster"}
+    },
+    "dead_end": {
+      "title": "Dead End",
+      "description": "A brick wall covered in gang tags. The smell of garbage is overwhelming.",
+      "exits": {"south": "entrance"}
+    },
+    "side_street": {
+      "title": "Side Street",
+      "description": "A narrow street where deals go down in the open.",
+      "exits": {"west": "entrance", "north": "hidden_entrance", "east": "abandoned_building"}
+    },
+    "dumpster": {
+      "title": "Behind the Dumpster",
+      "description": "You hide in the shadows of a massive steel bin.",
+      "exits": {"east": "entrance", "north": "maintenance_shaft"}
+    },
+    "hidden_entrance": {
+      "title": "Hidden Entrance",
+      "description": "A heavy steel door hidden behind a stack of crates.",
+      "exits": {"south": "side_street", "down": "underground", "east": "sewer_entrance"}
+    },
+    "underground": {
+      "title": "Underground Passage",
+      "description": "Damp, dark, and dangerous. Echoes of footsteps haunt the tunnel.",
+      "exits": {"up": "hidden_entrance", "north": "secret_room", "east": "underground_market"}
+    },
+    "secret_room": {
+      "title": "The Pimp Vault",
+      "description": "A heavily guarded room with velvet walls and gold trim. Boss territory.",
+      "exits": {"south": "underground"}
+    },
+    "abandoned_building": {
+      "title": "Abandoned Building",
+      "description": "A decaying structure once belonging to the elite.",
+      "exits": {"west": "side_street", "up": "rooftop_access", "north": "old_warehouse"}
+    },
+    "sewer_entrance": {
+      "title": "Sewer Entrance",
+      "description": "A rusty manhole cover leading to the city's underbelly.",
+      "exits": {"west": "hidden_entrance", "down": "sewer_tunnels"}
+    },
+    "sewer_tunnels": {
+      "title": "Sewer Tunnels",
+      "description": "Labyrinth of toxic runoff and glowing graffiti. Home of the Reaper.",
+      "exits": {"up": "sewer_entrance", "north": "flooded_chamber"}
+    },
+    "rooftop_access": {
+      "title": "Rooftop Access",
+      "description": "High above the chaos, the wind howls between skyscrapers.",
+      "exits": {"down": "abandoned_building", "north": "penthouse_ruins"}
+    },
+    "penthouse_ruins": {
+      "title": "Penthouse Ruins",
+      "description": "Madame Velvet's shattered palace. The ultimate view of the city.",
+      "exits": {"south": "rooftop_access"}
+    },
+    "underground_market": {
+      "title": "Underground Market",
+      "description": "Illegal goods and blood sports are traded here freely.",
+      "exits": {"west": "underground", "north": "hidden_lab", "east": "illegal_arena"}
+    },
+    "hidden_lab": {
+      "title": "Hidden Lab",
+      "description": "High-tech equipment producing the city's purest product.",
+      "exits": {"south": "underground_market"}
+    },
+    "illegal_arena": {
+      "title": "The Blood Pit",
+      "description": "An arena where Jax hosts matches. The air smells of copper and sweat.",
+      "exits": {"west": "underground_market"}
+    },
+    "old_warehouse": {
+      "title": "Old Warehouse",
+      "description": "A massive storage space filled with rusted machinery.",
+      "exits": {"south": "abandoned_building", "east": "loading_dock"}
+    },
+    "loading_dock": {
+      "title": "The Loading Dock",
+      "description": "Where the Butcher processes his shipments. Blood stains the concrete.",
+      "exits": {"west": "old_warehouse"}
+    },
+    "maintenance_shaft": {
+      "title": "Maintenance Shaft",
+      "description": "Cramped crawlspace filled with pipes and steam.",
+      "exits": {"south": "dumpster"}
+    },
+    "flooded_chamber": {
+      "title": "Flooded Chamber",
+      "description": "Ankle-deep water hides what lurks beneath.",
+      "exits": {"south": "sewer_tunnels"}
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{% raw %}
+<h1>DreamaVision 🌙</h1>
+<p><strong>© Dark Work, LLC. All rights reserved.</strong></p>
+<p>A sleep-aware dream journal. DreamaVision fuses <strong>watch sleep data</strong> (HealthKit on iOS / Health Connect on Android via the `health` package) with <strong>phone screen-time quiet periods</strong> to infer when you slept and when you were most likely dreaming — then, when you wake, it lets you journal the dream and offers an offline, rule-based interpretation from an ~90-symbol lexicon.</p>
+<p>A living <strong>Flame</strong> night-sky (stars, aurora veils, drifting clouds, shooting stars, fireflies, mist motes) sits behind the whole app; its dreaminess follows your last night's REM fraction.</p>
+<h2>Features</h2>
+<ul>
+<li><strong>Sleep detection</strong> (`lib/services/sleep/`)
+    <ul>
+    <li>`HealthWatchDataSource` reads sleep stages (asleep / awake / REM / deep / light) from the last 36 h via HealthKit / Health Connect.</li>
+    <li>`PlatformScreenTimeSource` (Android usage-stats via a MethodChannel, with a demo-friendly estimator fallback) supplies screen-on events.</li>
+    <li>`SleepDetector` fuses both into `SleepSession`s with confidence, REM `dreamWindows`, and a dreaming fraction.</li>
+    </ul>
+</li>
+<li><strong>Dream journaling + interpretation</strong>
+    <ul>
+    <li>`DreamInterpreter` matches ~90 symbols (water, chase, teeth, flying, …) with word-boundary matching, derives emotional tone from an emotion lexicon, rolls symbols into 10 themes with narrative readings, flags recurring symbols from your history, and drafts reflective questions.</li>
+    <li>Fully offline and unit-testable — no API keys needed.</li>
+    </ul>
+</li>
+<li><strong>SQLite calendar journal</strong> (`DatabaseService`, `sqflite`)
+    <ul>
+    <li>`sleep_sessions` — one row per night (unique on wake date).</li>
+    <li>`dream_entries` — one journal row per calendar day, linked to its night.</li>
+    <li>Month calendar UI with dream-day markers, entry detail with interpretation cards, and a mood/lucidity editor.</li>
+    </ul>
+</li>
+<li><strong>Flame night sky</strong> (`lib/flame/`)
+    <ul>
+    <li>`DreamSkyGame` + painters: twinkling starfield, moon glow, animated aurora veils, shooting stars, drifting clouds, fireflies, rising mist — driven by a single `dreaminess` value (0 = deep night, 1 = vivid dreaming).</li>
+    </ul>
+</li>
+</ul>
+<h2>Privacy</h2>
+<p>Everything runs offline on your device — no accounts, no cloud, no API keys. Dream text, interpretations, and artwork never leave your device.</p>
+<p><em>Read the full <a href="/dreama_vision/privacy">Privacy Policy</a> and <a href="/dreama_vision/terms">Terms of Service</a>.</em></p>
+{% endraw %}

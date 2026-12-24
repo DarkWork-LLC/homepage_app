@@ -1,8 +1,8 @@
-# Privacy Policy for Dark Work, LLC Homepage (`homepage_app`)
+# Privacy Policy for Dark Work, LLC Homepage
 
 ## Introduction
 
-Dark Work, LLC values your privacy. This Privacy Policy explains how we collect, use, and protect your information when you visit our homepage (`homepage_app`).
+Dark Work, LLC values your privacy. This Privacy Policy explains how we collect, use, and protect your information when you visit our homepage.
 
 ## Information We Collect
 

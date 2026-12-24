@@ -1,19 +1,19 @@
-# User Guide for Dark Work, LLC Homepage (`homepage_app`)
+# User Guide for Dark Work, LLC Homepage
 
 ## Introduction
 
-This guide provides instructions on how to use and navigate the Dark Work, LLC homepage web application (`homepage_app`).
+This guide provides instructions on how to use and navigate the Dark Work, LLC homepage web application.
 
 ## Accessing the Application
 
-1. Ensure the application is running locally or deployed (see Installation and Deployment in README.md).
-2. Open a web browser and navigate to your local URL (`http://127.0.0.1:5000/`) or your deployed Namecheap domain.
+1. Ensure the application is running (see Installation in README.md).
+2. Open a web browser and navigate to `http://127.0.0.1:5000/`.
 
 ## Navigation
 
 - **Home**: Overview of Dark Work, LLC and list of products.
-- **Product Pages**: Click on any product name to view its detailed description, features, and document links.
-- **Documents**: On each product page, click document links to view README, User Guide, License, Privacy Policy, Architecture, Changelog, Security, or Release Notes.
+- **Product Pages**: Click on a product name to view its details and document links.
+- **Documents**: On each product page, click links to view README, User Guide, License, or Privacy Policy (if available).
 
 ## Legal Disclaimer
 

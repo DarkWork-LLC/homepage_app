@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Darknesses BBS - MajorMUD CyberRPG Terminal</title>
+    <link rel="icon" href="data:,">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4654382831149620"
+            crossorigin="anonymous"></script>
+    <style>
+        /* MajorMUD / ANSI 16 Color Palette */
+        :root {
+            --ansi-black: #000000;
+            --ansi-red: #bb0000;
+            --ansi-green: #00bb00;
+            --ansi-yellow: #bbbb00;
+            --ansi-blue: #0000bb;
+            --ansi-magenta: #bb00bb;
+            --ansi-cyan: #00bbbb;
+            --ansi-white: #bbbbbb;
+            --ansi-bright-black: #555555;
+            --ansi-bright-red: #ff5555;
+            --ansi-bright-green: #55ff55;
+            --ansi-bright-yellow: #ffff55;
+            --ansi-bright-blue: #5555ff;
+            --ansi-bright-magenta: #ff55ff;
+            --ansi-bright-cyan: #55ffff;
+            --ansi-bright-white: #ffffff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: #000;
+            color: var(--ansi-white);
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.2;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Scanline Effect */
+        body::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 100;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        /* Login Screen */
+        #loginScreen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            padding: 20px;
+            text-align: center;
+            z-index: 10;
+            overflow-y: auto;
+        }
+        #asciiArt {
+            color: var(--ansi-bright-green);
+            font-size: 8px;
+            white-space: pre;
+            margin-bottom: 20px;
+            font-weight: bold;
+            overflow-x: auto;
+            width: 100%;
+            text-shadow: 0 0 5px var(--ansi-green);
+        }
+        .subtitle {
+            color: var(--ansi-bright-yellow);
+            margin-bottom: 30px;
+            letter-spacing: 2px;
+            font-weight: bold;
+            text-shadow: 0 0 3px var(--ansi-yellow);
+        }
+        .box {
+            border: 2px solid var(--ansi-green);
+            padding: 20px;
+            background: #000;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 0 15px var(--ansi-green);
+        }
+        .box h2 {
+            color: var(--ansi-bright-cyan);
+            margin-bottom: 20px;
+            text-transform: uppercase;
+        }
+        .box label {
+            display: block;
+            color: var(--ansi-cyan);
+            text-align: left;
+            margin: 10px 0 5px;
+            font-size: 12px;
+        }
+        .box input, .box select {
+            width: 100%;
+            background: #000;
+            border: 1px solid var(--ansi-green);
+            color: var(--ansi-bright-green);
+            padding: 10px;
+            font-family: inherit;
+            outline: none;
+        }
+        .box button {
+            width: 100%;
+            margin-top: 20px;
+            background: var(--ansi-green);
+            color: #000;
+            border: none;
+            padding: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+        .box button:active {
+            background: var(--ansi-bright-green);
+        }
+        .toggle-link {
+            margin-top: 20px;
+            color: var(--ansi-bright-blue);
+            cursor: pointer;
+            text-decoration: underline;
+            font-size: 12px;
+        }
+
+        /* Stat customization */
+        .stat-customizer {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            margin-top: 10px;
+            border-top: 1px solid var(--ansi-green);
+            padding-top: 10px;
+        }
+        .stat-item {
+            width: 48%;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .stat-item label { margin: 0; width: 40px; }
+        .stat-controls { display: flex; align-items: center; }
+        .stat-btn {
+            background: var(--ansi-green);
+            color: #000;
+            border: none;
+            width: 24px;
+            height: 24px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .stat-val { width: 30px; text-align: center; color: var(--ansi-bright-white); }
+        .points-remaining { color: var(--ansi-bright-yellow); font-weight: bold; margin-bottom: 10px; display: block; text-align: left; }
+
+        /* Game Screen */
+        #gameScreen {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+            z-index: 10;
+        }
+        #headerBar {
+            background: var(--ansi-bright-black);
+            color: #000;
+            padding: 2px 10px;
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        #chatOutput {
+            flex: 1;
+            overflow-y: scroll;
+            padding: 10px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            scroll-behavior: smooth;
+        }
+        #inputArea {
+            border-top: 1px solid var(--ansi-bright-black);
+            background: #000;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+        }
+        .prompt {
+            color: var(--ansi-bright-green);
+            font-weight: bold;
+            white-space: nowrap;
+            margin-right: 5px;
+        }
+        #commandInput {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--ansi-bright-white);
+            font-family: inherit;
+            font-size: 16px;
+            outline: none;
+            width: 100%;
+        }
+
+        /* Status colors */
+        .msg-room-name { color: var(--ansi-bright-cyan); font-weight: bold; text-shadow: 0 0 2px var(--ansi-cyan); }
+        .msg-room-desc { color: var(--ansi-white); }
+        .msg-exits { color: var(--ansi-cyan); }
+        .msg-npc { color: var(--ansi-bright-red); }
+        .msg-player { color: var(--ansi-bright-green); }
+        .msg-system { color: var(--ansi-bright-yellow); }
+.msg-combat-hit { color: var(--ansi-bright-red); font-weight: bold; }
+.msg-crit { color: var(--ansi-bright-magenta); font-weight: bold; text-shadow: 0 0 5px var(--ansi-magenta); }
+.msg-gain { color: var(--ansi-bright-yellow); }
+        .msg-scan { color: var(--ansi-bright-magenta); font-weight: bold; }
+
+        #mainArea { display:flex; flex:1; overflow:hidden; }
+        #sidePanel {
+            width:220px; background:#0a0a0a; border-left:1px solid var(--ansi-bright-black);
+            padding:8px; overflow-y:auto; font-size:11px; display:none;
+        }
+        #sidePanel h3 { color:var(--ansi-bright-cyan); font-size:12px; margin:8px 0 4px; border-bottom:1px solid var(--ansi-bright-black); padding-bottom:2px; }
+        .side-npc { color:var(--ansi-bright-red); padding:1px 0; }
+        .side-player { color:var(--ansi-bright-green); padding:1px 0; }
+        .side-item { color:var(--ansi-bright-yellow); padding:1px 0; }
+        .side-status { color:var(--ansi-white); padding:1px 0; }
+        #mapCanvas { width:100%; height:140px; background:#050505; border:1px solid var(--ansi-bright-black); margin-top:4px; }
+        #pollIndicator { position:fixed; top:5px; right:5px; z-index:200; font-size:10px; padding:2px 6px; border-radius:3px; }
+        .poll-on { background:#003300; color:#00ff00; }
+        .poll-off { background:#330000; color:#ff0000; }
+        .msg-chat { color:var(--ansi-bright-magenta); }
+        .msg-levelup { color:var(--ansi-bright-yellow); font-weight:bold; text-shadow:0 0 5px var(--ansi-yellow); }
+        @media (min-width: 768px) {
+            body { font-size: 16px; }
+            #asciiArt { font-size: 10px; }
+            #sidePanel { display:block; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loginScreen">
+        <pre id="asciiArt">
+ ██████╗  █████╗ ██████╗ ██╗  ██╗███╗   ██╗███████╗████████╗
+ ██╔══██╗██╔══██╗██╔══██╗██║ ██╔╝████╗  ██║██╔════╝╚══██╔══╝
+ ██║  ██║███████║██████╔╝█████╔╝ ██╔██╗ ██║█████╗     ██║   
+ ██║  ██║██╔══██║██╔══██╗██╔═██╗ ██║╚██╗██║██╔══╝     ██║   
+ ██████╔╝██║  ██║██║  ██║██║  ██╗██║ ╚████║███████╗   ██║   
+ ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═══╝╚══════╝   ╚═╝   
+        </pre>
+        <div class="subtitle">MAJOR BBS SYSTEM - NODE 01</div>
+        <div class="box">
+            <h2 id="formTitle">System Access</h2>
+            <div id="loginFields">
+                <label>USER HANDLE</label>
+                <input type="text" id="charName" autocomplete="off" spellcheck="false">
+                <label>ACCESS CODE</label>
+                <input type="password" id="charPassword">
+            </div>
+            <div id="extraFields" style="display:none;">
+                <label>AUGMENTATION PATH (RACE)</label>
+                <div style="display:flex; gap:8px; align-items:center;">
+                <select id="charRace" onchange="applyRaceStats(this.value)" style="flex:1;">
+                    <option value="Human">Human</option>
+                    <option value="Elf">Elf</option>
+                    <option value="Goblin">Goblin</option>
+                    <option value="Mutant">Mutant</option>
+                    <option value="Cyborg">Cyborg</option>
+                    <option value="Android">Android</option>
+                    <option value="Bio-hacked">Bio-hacked</option>
+                    <option value="Void-Walker">Void-Walker</option>
+                    <option value="Synth-Soul">Synth-Soul</option>
+					<option value="Orc">Orc</option></select>
+                    <button type="button" class="stat-btn" onclick="rerollRaceStats()" style="width:auto; padding:0 12px; height:36px;" title="Reroll race stats">REROLL</button>
+                </div>
+                <label>OPERATIONAL CLASS</label>
+                <select id="charClass">
+                    <option value="Street Samurai">Street Samurai (STR/AGI)</option>
+                    <option value="Netrunner">Netrunner (INT)</option>
+                    <option value="Techie">Techie (INT/AGI)</option>
+                    <option value="Medie">Medie (HEA/INT)</option>
+                    <option value="Fixer">Fixer (CHA)</option>
+                    <option value="Thief">Thief (AGI)</option>
+                    <option value="Heavy">Heavy (STR/HEA)</option>
+                    <option value="Psycher">Psycher (INT)</option>
+                    <option value="Warlock">Warlock (INT)</option>
+                    <option value="Priest">Priest (WIL)</option>
+                    <option value="Trickster">Trickster (CHA)</option>
+                    <option value="Jade Dragon">Jade Dragon (AGI/STR)</option>
+                    <option value="Ninja">Ninja (AGI)</option>
+                </select>
+
+                <div class="stat-customizer">
+                    <span class="points-remaining">Bonus Points to Assign: <span id="poolPoints">20</span></span>
+                    <div class="stat-item">
+                        <label>STR</label>
+                        <div class="stat-controls">
+                            <button class="stat-btn" onclick="changeStat('str', -1)">-</button>
+                            <span class="stat-val" id="val-str">10</span>
+                            <button class="stat-btn" onclick="changeStat('str', 1)">+</button>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <label>INT</label>
+                        <div class="stat-controls">
+                            <button class="stat-btn" onclick="changeStat('int', -1)">-</button>
+                            <span class="stat-val" id="val-int">10</span>
+                            <button class="stat-btn" onclick="changeStat('int', 1)">+</button>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <label>WIL</label>
+                        <div class="stat-controls">
+                            <button class="stat-btn" onclick="changeStat('wil', -1)">-</button>
+                            <span class="stat-val" id="val-wil">10</span>
+                            <button class="stat-btn" onclick="changeStat('wil', 1)">+</button>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <label>AGI</label>
+                        <div class="stat-controls">
+                            <button class="stat-btn" onclick="changeStat('agi', -1)">-</button>
+                            <span class="stat-val" id="val-agi">10</span>
+                            <button class="stat-btn" onclick="changeStat('agi', 1)">+</button>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <label>HEA</label>
+                        <div class="stat-controls">
+                            <button class="stat-btn" onclick="changeStat('hea', -1)">-</button>
+                            <span class="stat-val" id="val-hea">10</span>
+                            <button class="stat-btn" onclick="changeStat('hea', 1)">+</button>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <label>CHA</label>
+                        <div class="stat-controls">
+                            <button class="stat-btn" onclick="changeStat('cha', -1)">-</button>
+                            <span class="stat-val" id="val-cha">10</span>
+                            <button class="stat-btn" onclick="changeStat('cha', 1)">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button id="actionButton" onclick="doLogin()">Connect</button>
+                 <div class="toggle-link" id="toggleForm" onclick="toggleLoginRegister()">Initialize New Profile</div>
+                 <div class="toggle-link" onclick="showCharHelp()" style="margin-top:5px;">Character Creation Help</div>
+                 <a href="/guide/" class="toggle-link" style="margin-top:5px; display:block;">Full User Guide</a>
+         </div>
+         <div style="margin-top: 25px; text-align: center; color: var(--ansi-bright-black); font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px;">
+             <img src="/static/game/images/dark_work_logo.svg" alt="Dark Work LLC" style="max-width: 260px; height: auto;">
+             <div>Contact: <a href="mailto:darkworkllc@gmail.com" style="color: var(--ansi-bright-cyan); text-decoration: none;">darkworkllc@gmail.com</a></div>
+         </div>
+     </div>
+
+     <!-- Character Creation Help Modal -->
+     <div id="charHelpModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:200; padding:20px; overflow-y:auto;">
+         <div style="max-width:600px; margin:0 auto; color:var(--ansi-white); font-family:inherit;">
+             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:1px solid var(--ansi-green); padding-bottom:10px;">
+                 <h2 style="color:var(--ansi-bright-cyan); margin:0;">CHARACTER CREATION GUIDE</h2>
+                 <button onclick="hideCharHelp()" style="background:var(--ansi-red); color:#fff; border:none; padding:5px 15px; cursor:pointer;">X</button>
+             </div>
+
+             <h3 style="color:var(--ansi-bright-green); margin-top:15px;">STAT REFERENCE</h3>
+             <div style="font-size:12px; line-height:1.4;">
+                 <p><span style="color:var(--ansi-bright-yellow);">STR (Strength):</span> Physical power. Increases Attack and carrying capacity. Essential for melee classes.</p>
+                 <p><span style="color:var(--ansi-bright-yellow);">AGI (Agility):</span> Speed and reflexes. Increases Defense, crit chance, and stealth effectiveness. Key for dodging and Thief/Ninja.</p>
+                 <p><span style="color:var(--ansi-bright-yellow);">HEA (Health):</span> Physical resilience. Increases max HP. Vital for survivability.</p>
+                 <p><span style="color:var(--ansi-bright-yellow);">INT (Intelligence):</span> Mental acuity. Powers tech, netrunning, and spellcasting. Increases mana for some classes.</p>
+                 <p><span style="color:var(--ansi-bright-yellow);">WIL (Willpower):</span> Mental fortitude. Increases max Mana and resistance to mind effects. Core for Priests.</p>
+                 <p><span style="color:var(--ansi-bright-yellow);">CHA (Charisma):</span> Social presence. Used by Fixers and Tricksters. Affects NPC interactions and some abilities.</p>
+             </div>
+
+             <h3 style="color:var(--ansi-bright-green); margin-top:15px;">RACE DESCRIPTIONS</h3>
+             <div style="font-size:12px; line-height:1.4;">
+                 <p><span style="color:var(--ansi-bright-cyan);">HUMAN:</span> Balanced stats, high CHA. Versatile potential - gains 1.5x stat points on level up. STR:7 INT:8 WIL:13 AGI:10 HEA:7 CHA:15</p>
+                 <p><span style="color:var(--ansi-bright-cyan);">ELF:</span> Agile and graceful. +10% crit chance. STR:8 INT:9 WIL:10 AGI:14 HEA:7 CHA:12</p>
+                 <p><span style="color:var(--ansi-bright-cyan);">GOBLIN:</span> Cunning and quick. +15% chance to find extra loot. STR:5 INT:12 WIL:7 AGI:13 HEA:8 CHA:15</p>
+                 <p><span style="color:var(--ansi-bright-cyan);">MUTANT:</span> Adaptive biology. Stats can exceed normal caps. STR:13 INT:5 WIL:7 AGI:11 HEA:18 CHA:6</p>
+                 <p><span style="color:var(--ansi-bright-yellow);">CYBORG:</span> Cybernetic resilience. +10% resistance to debuffs. STR:15 INT:12 WIL:8 AGI:8 HEA:12 CHA:5</p>
+                 <p><span style="color:var(--ansi-bright-yellow);">ANDROID:</span> Systematic mind. +15% mana efficiency, immune to mind effects. STR:10 INT:17 WIL:12 AGI:8 HEA:8 CHA:5</p>
+                 <p><span style="color:var(--ansi-bright-yellow);">BIO-HACKED:</span> Adrenal efficiency. Natural healing 20% faster. STR:12 INT:8 WIL:5 AGI:12 HEA:15 CHA:8</p>
+                 <p><span style="color:var(--ansi-bright-magenta);">VOID-WALKER:</span> Phase shift ability. Can dodge 10% of incoming attacks. STR:5 INT:10 WIL:20 AGI:12 HEA:8 CHA:5</p>
+                 <p><span style="color:var(--ansi-bright-magenta);">SYNTH-SOUL:</span> Digital presence. +20% stealth, reduced physical stats. STR:5 INT:22 WIL:15 AGI:8 HEA:5 CHA:5</p>
+                 <p><span style="color:var(--ansi-bright-magenta);">Orc:</span> Overclocked. One extra attack per round. STR:18 INT:5 WIL:4 AGI:18 HEA:10 CHA:5</p>
+             </div>
+
+             <h3 style="color:var(--ansi-bright-green); margin-top:15px;">CLASS STRATEGIES</h3>
+             <div style="font-size:12px; line-height:1.4;">
+                 <p><span style="color:var(--ansi-bright-cyan);">STREET SAMURAI (STR/AGI):</span> Physical combat specialist. High attack, excels in direct confrontations. Abilities scale with STR/ATK.</p>
+                 <p><span style="color:var(--ansi-bright-cyan);">NETRUNNER (INT):</span> Tech-hacker. Uses water/ice and air-based attacks. High mana pool, debuffs enemies.</p>
+                 <p><span style="color:var(--ansi-bright-cyan);">TECHIE (INT/AGI):</span> Drone operator. Earth and fire damage, can heal with nanobots. Balanced offense/support.</p>
+                 <p><span style="color:var(--ansi-bright-cyan);">MEDIE (HEA/INT):</span> Field medic. Healing and support abilities, can deal water/rot damage. High HP pool.</p>
+                 <p><span style="color:var(--ansi-bright-cyan);">FIXER (CHA):</span> Social manipulator. Drains credits, calls in attacks. Money-based abilities.</p>
+                 <p><span style="color:var(--ansi-bright-cyan);">THIEF (AGI):</span> Stealth assassin. Backstab crits, poison, smoke bombs. High crit from shadows.</p>
+                 <p><span style="color:var(--ansi-bright-cyan);">HEAVY (STR/HEA):</span> Tank specialist. High HP and defense, earth-based AOE attacks. Juggernaut playstyle.</p>
+                 <p><span style="color:var(--ansi-bright-cyan);">PSYKCER (INT):</span> Psychic warrior. Mind-based attacks, telekinesis, shields. Fire and physical mental damage.</p>
+                 <p><span style="color:var(--ansi-bright-cyan);">WARLOCK (INT):</span> Dark spellcaster. Curses, chaos damage, blood pacts. Rot and dark water attacks.</p>
+                 <p><span style="color:var(--ansi-bright-cyan);">PRIEST (WIL):</span> Holy healer. Healing, blessings, divine shields. Fire and air damage based on karma.</p>
+                 <p><span style="color:var(--ansi-bright-cyan);">TRICKSTER (CHA):</span> Chaos agent. Random effects, stealth, luck-based abilities. Unpredictable gameplay.</p>
+                 <p><span style="color:var(--ansi-bright-cyan);">JADE DRAGON (AGI/STR):</span> Martial artist. Chi-based attacks, unarmed combat bonus. High mobility.</p>
+                 <p><span style="color:var(--ansi-bright-cyan);">NINJA (AGI):</span> Shadow warrior. Stealth, teleport, kunai throws. High crit from concealment.</p>
+             </div>
+
+             <h3 style="color:var(--ansi-bright-green); margin-top:15px;">GEAR RESTRICTIONS</h3>
+             <div style="font-size:12px; line-height:1.4;">
+                 <p><span style="color:var(--ansi-bright-yellow);">Thief/Netrunner/Trickster/Priest/Psycher/Warlock/Medie/Fixer:</span> Leather/Light armor, One-handed weapons.</p>
+                 <p><span style="color:var(--ansi-bright-yellow);">Heavy/Street Samurai:</span> All armor types, One/Two-handed weapons.</p>
+                 <p><span style="color:var(--ansi-bright-yellow);">Jade Dragon/Ninja:</span> Light armor only, Jade/Ninja weapons only.</p>
+             </div>
+         </div>
+     </div>
+
+    <div id="pollIndicator" class="poll-on">POLL</div>
+    <div id="gameScreen">
+        <div id="headerBar">
+            <span>DARKNESSES BBS v1.0 [STABLE]</span>
+            <span id="locDisplay">CONNECTING...</span>
+        </div>
+        <div id="mainArea">
+            <div id="chatOutput"></div>
+            <div id="sidePanel">
+                <h3>STATUS</h3>
+                <div id="sideStatus" class="side-status">Loading...</div>
+                <h3>ENTITIES</h3>
+                <div id="sideNpcs"></div>
+                <h3>USERS</h3>
+                <div id="sidePlayers"></div>
+                <h3>ITEMS</h3>
+                <div id="sideItems"></div>
+                <h3>MAP</h3>
+                <canvas id="mapCanvas" width="200" height="140"></canvas>
+            </div>
+        </div>
+        <div id="inputArea">
+            <span id="playerPrompt" class="prompt">[100/100] HP ></span>
+            <input type="text" id="commandInput" autocomplete="off" spellcheck="false" autofocus>
+        </div>
+    </div>
+
+    <script>
+        var isRegistering = false;
+        var statPool = 20;
+        var stats = { str: 10, int: 10, wil: 10, agi: 10, hea: 10, cha: 10 };
+        
+        var raceBaseStats = {
+            'Human': { str: 7, int: 8, wil: 13, agi: 10, hea: 7, cha: 15 },
+            'Elf': { str: 8, int: 9, wil: 10, agi: 14, hea: 7, cha: 12 },
+            'Goblin': { str: 5, int: 12, wil: 7, agi: 13, hea: 8, cha: 15 },
+            'Mutant': { str: 13, int: 5, wil: 7, agi: 11, hea: 18, cha: 6 },
+            'Cyborg': { str: 15, int: 12, wil: 8, agi: 8, hea: 12, cha: 5 },
+            'Android': { str: 10, int: 17, wil: 12, agi: 8, hea: 8, cha: 5 },
+            'Bio-hacked': { str: 12, int: 8, wil: 5, agi: 12, hea: 15, cha: 8 },
+            'Void-Walker': { str: 5, int: 10, wil: 20, agi: 12, hea: 8, cha: 5 },
+            'Synth-Soul': { str: 5, int: 22, wil: 15, agi: 8, hea: 5, cha: 5 },
+            'Orc': { str: 15, int: 4, wil: 4, agi: 14, hea: 10, cha: 5 }
+        };
+
+    function changeStat(stat, delta) {
+        if (delta > 0 && statPool > 0) {
+            stats[stat]++;
+            statPool--;
+        } else if (delta < 0 && stats[stat] > 10) {
+            stats[stat]--;
+            statPool++;
+        }
+        updateStatDisplay();
+    }
+
+        function updateStatDisplay() {
+            $('#poolPoints').text(statPool);
+            for (var s in stats) {
+                $('#val-' + s).text(stats[s]);
+            }
+        }
+        
+        function applyRaceStats(race) {
+            var base = raceBaseStats[race];
+            if (!base) return;
+            statPool = 20;
+            for (var s in base) {
+                stats[s] = base[s];
+            }
+            updateStatDisplay();
+        }
+        
+        function rerollRaceStats() {
+            var race = $('#charRace').val();
+            var base = raceBaseStats[race];
+            if (!base) return;
+            statPool = 20;
+            for (var s in base) {
+                // Randomize +/- 2 points within valid range
+                var roll = base[s] + Math.floor(Math.random() * 5) - 2;
+                stats[s] = Math.max(3, Math.min(20, roll));
+            }
+            updateStatDisplay();
+        }
+
+        function toggleLoginRegister() {
+            isRegistering = !isRegistering;
+            $('#extraFields').toggle(isRegistering);
+            $('#formTitle').text(isRegistering ? 'User Initialization' : 'System Access');
+            $('#actionButton').text(isRegistering ? 'Initialize' : 'Connect');
+            $('#toggleForm').text(isRegistering ? 'Return to Login' : 'Initialize New Profile');
+            if (isRegistering) {
+                applyRaceStats($('#charRace').val());
+            }
+        }
+
+        function doLogin() {
+            var name = $('#charName').val().trim();
+            var password = $('#charPassword').val().trim();
+            if (!name || !password) return;
+
+            if (isRegistering) {
+                var race = $('#charRace').val();
+                var charClass = $('#charClass').val();
+                var data = { 
+                    name: name, 
+                    password: password, 
+                    race: race, 
+                    gameClass: charClass,
+                    stats: JSON.stringify(stats)
+                };
+                $.post('/register/', data, function(res) {
+                    appendMessage('<span class="msg-system">' + res.message + '</span>');
+                    toggleLoginRegister();
+                }).fail(function(res) { 
+                    alert(res.responseJSON.message); 
+                });
+            } else {
+                $.post('/login/', { name: name, password: password }, function(res) {
+                    if (res.success) {
+                        $('#loginScreen').hide();
+                        $('#gameScreen').css('display', 'flex');
+                        $('#commandInput').focus();
+                        appendMessage('<span class="msg-system">LINK ESTABLISHED. WELCOME TO DARKNESSES.</span>');
+                        sendCommand('look');
+                        startPolling();
+                    } else alert(res.message);
+                });
+            }
+        }
+
+        function sendCommand(cmdText) {
+            if (!cmdText) return;
+            var parts = cmdText.split(' ');
+            var cmd = parts[0];
+
+            $.ajax({
+                url: '/command/',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ command: cmdText }),
+                headers: { 'X-CSRFToken': getCookie('csrftoken') },
+                success: function(res) {
+                    if (res.action === 'exit') {
+                        location.reload();
+                        return;
+                    }
+                    if (cmd !== 'look' && cmd !== 'l') {
+                        appendMessage('\n<span style="color:var(--ansi-bright-white)">' + cmdText + '</span>');
+                    }
+                    appendMessage(res.output);
+                    updatePrompt(res.status);
+                }
+            });
+        }
+
+        function appendMessage(text) {
+            var chat = $('#chatOutput');
+            var formatted = formatOutput(text);
+            chat.append('<div>' + formatted + '</div>');
+            chat.scrollTop(chat[0].scrollHeight);
+        }
+
+        function formatOutput(text) {
+            // ANSI-style highlighting
+            text = text.replace(/\[Location\] (.*)/g, '<span class="msg-room-name">$1</span>');
+            text = text.replace(/\[Exits: (.*)\]/g, '<span class="msg-exits">[Exits: $1]</span>');
+            text = text.replace(/\[Entity\] (.*) is here\./g, '<span class="msg-npc">$1 is here.</span>');
+            text = text.replace(/\[User\] (.*) is here\./g, '<span class="msg-player">$1 is here.</span>');
+            text = text.replace(/\[SCAN: (.*)\]/g, '<span class="msg-scan">[SCAN: $1]</span>');
+            text = text.replace(/\[CRIT\] (.*)/g, '<span class="msg-crit">[CRIT] $1</span>');
+            text = text.replace(/You hit (.*) for (.*) damage\./g, '<span class="msg-combat-hit">You hit $1 for $2 damage.</span>');
+            text = text.replace(/(.*) hits you for (.*) damage\./g, '<span class="msg-combat-hit">$1 hits you for $2 damage.</span>');
+            text = text.replace(/Gained (.*) exp and (.*) credits\./g, '<span class="msg-gain">Gained $1 exp and $2 credits.</span>');
+            
+            // Extract location for header
+            var locMatch = text.match(/<span class="msg-room-name">(.*)<\/span>/);
+            if (locMatch) $('#locDisplay').text(locMatch[1].toUpperCase());
+
+            return text.replace(/\n/g, '<br>');
+        }
+
+        function updatePrompt(statusStr) {
+            if (statusStr === 'OFFLINE') return;
+            var parts = statusStr.split('|');
+            var hp = "", ma = "";
+            parts.forEach(function(p) {
+                var kv = p.split(':');
+                if (kv[0] === 'HP') hp = kv[1];
+                if (kv[0] === 'MA') ma = kv[1];
+            });
+            $('#playerPrompt').text('[' + hp + '] HP [' + ma + '] MA >');
+        }
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        // Focus input on click anywhere in game screen
+        $('#gameScreen').on('click', function() {
+            $('#commandInput').focus();
+        });
+
+        // ── Polling System (like chat.js) ──
+        var pollInterval = null;
+        var pollIntervalMs = 2000;
+        var lastChatCount = 0;
+        var commandHistory = [];
+        var historyIndex = -1;
+
+        function startPolling() {
+            if (pollInterval) clearInterval(pollInterval);
+            pollInterval = setInterval(pollServer, pollIntervalMs);
+            $('#pollIndicator').addClass('poll-on').removeClass('poll-off').text('POLL');
+        }
+
+        function stopPolling() {
+            if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
+            $('#pollIndicator').addClass('poll-off').removeClass('poll-on').text('OFF');
+        }
+
+        function pollServer() {
+            $.ajax({
+                url: '/poll/',
+                method: 'GET',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                success: function(data) {
+                    if (data.authenticated === false) {
+                        stopPolling();
+                        location.reload();
+                        return;
+                    }
+                    // Show PvP notification
+                    if (data.notification) {
+                        appendMessage('<span class="msg-combat-hit">' + data.notification.replace(/\n/g, '<br>') + '</span>');
+                    }
+                    // Update side panel
+                    if (data.status) updatePrompt(data.status);
+                    if (data.location) $('#locDisplay').text(data.location.toUpperCase());
+                    updateSidePanel(data);
+                    // Update map
+                    fetchMap();
+                },
+                error: function() {
+                    $('#pollIndicator').addClass('poll-off').removeClass('poll-on').text('ERR');
+                }
+            });
+        }
+
+        function updateSidePanel(data) {
+            // Status
+            var statusParts = (data.status || '').split('|');
+            var statusHtml = '';
+            statusParts.forEach(function(p) {
+                var kv = p.split(':');
+                if (kv.length === 2) statusHtml += kv[0] + ': ' + kv[1] + '<br>';
+            });
+            $('#sideStatus').html(statusHtml);
+
+            // NPCs
+            var npcHtml = '';
+            if (data.npcs && data.npcs.length > 0) {
+                data.npcs.forEach(function(n) {
+                    npcHtml += '<div class="side-npc">[Lvl ' + n.lvl + '] ' + n.name + ' (' + n.hp + '/' + n.hp_max + ')</div>';
+                });
+            } else {
+                npcHtml = '<div class="side-status" style="color:#555">None</div>';
+            }
+            $('#sideNpcs').html(npcHtml);
+
+            // Players (including bots)
+            var playerHtml = '';
+            if (data.players && data.players.length > 0) {
+                data.players.forEach(function(p) {
+                    var isBot = p.is_bot ? ' <span style="color:#ffaa00">[BOT]</span>' : '';
+                    playerHtml += '<div class="side-player">' + p.user__username + ' (Lvl ' + p.lvl + ')' + isBot + '</div>';
+                });
+            } else {
+                playerHtml = '<div class="side-status" style="color:#555">None</div>';
+            }
+            $('#sidePlayers').html(playerHtml);
+
+            // Items
+            var itemHtml = '';
+            if (data.items && data.items.length > 0) {
+                data.items.forEach(function(it) {
+                    itemHtml += '<div class="side-item">' + it.name + '</div>';
+                });
+            } else {
+                itemHtml = '<div class="side-status" style="color:#555">None</div>';
+            }
+            $('#sideItems').html(itemHtml);
+        }
+
+        function fetchMap() {
+            $.ajax({
+                url: '/map/',
+                method: 'GET',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                success: function(data) {
+                    if (data.authenticated === false) return;
+                    if (data.rooms) renderMap(data.rooms);
+                }
+            });
+        }
+
+        function renderMap(rooms) {
+            var canvas = document.getElementById('mapCanvas');
+            if (!canvas) return;
+            var ctx = canvas.getContext('2d');
+            var w = canvas.width, h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+            if (!rooms || rooms.length === 0) return;
+
+            // Find bounds
+            var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            rooms.forEach(function(r) {
+                if (r.x < minX) minX = r.x;
+                if (r.x > maxX) maxX = r.x;
+                if (r.y < minY) minY = r.y;
+                if (r.y > maxY) maxY = r.y;
+            });
+
+            var cols = maxX - minX + 1;
+            var rows = maxY - minY + 1;
+            var cellW = (w - 20) / Math.max(cols, 1);
+            var cellH = (h - 20) / Math.max(rows, 1);
+            // Ensure minimum cell size so rooms are still visible
+            cellW = Math.max(6, cellW);
+            cellH = Math.max(6, cellH);
+            var offsetX = (w - cols * cellW) / 2;
+            var offsetY = (h - rows * cellH) / 2;
+
+            // Draw connections
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1;
+            rooms.forEach(function(r) {
+                var x1 = offsetX + (r.x - minX) * cellW + cellW / 2;
+                var y1 = offsetY + (r.y - minY) * cellH + cellH / 2;
+                // Draw to neighbors based on exits
+                if (r.y < maxY) { // south connection
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x1, y1 + cellH);
+                    ctx.stroke();
+                }
+                if (r.x < maxX) { // east connection
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x1 + cellW, y1);
+                    ctx.stroke();
+                }
+            });
+
+            // Draw rooms
+            rooms.forEach(function(r) {
+                var x = offsetX + (r.x - minX) * cellW + cellW / 2;
+                var y = offsetY + (r.y - minY) * cellH + cellH / 2;
+                var sz = 4;
+
+                if (r.current) {
+                    ctx.fillStyle = '#00ff00';
+                    ctx.shadowColor = '#00ff00';
+                    ctx.shadowBlur = 5;
+                    sz = 6;
+                } else if (r.safe) {
+                    ctx.fillStyle = '#55ffff';
+                    ctx.shadowColor = '#55ffff';
+                    ctx.shadowBlur = 3;
+                } else if (r.bots > 0) {
+                    // Bots shown in bright yellow/orange - always visible
+                    ctx.fillStyle = '#ffaa00';
+                    ctx.shadowColor = '#ffaa00';
+                    ctx.shadowBlur = 4;
+                    sz = 5;
+                } else if (r.npcs > 0) {
+                    ctx.fillStyle = '#ff5555';
+                    ctx.shadowColor = '#ff5555';
+                    ctx.shadowBlur = 3;
+                } else if (r.players > 0) {
+                    ctx.fillStyle = '#55ff55';
+                    ctx.shadowColor = '#55ff55';
+                    ctx.shadowBlur = 3;
+                } else {
+                    ctx.fillStyle = '#555555';
+                    ctx.shadowBlur = 0;
+                }
+                ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+                ctx.shadowBlur = 0;
+            });
+        }
+
+        // Command history
+        $('#commandInput').on('keydown', function(e) {
+            if (e.key === 'Enter') {
+                var val = $(this).val().trim();
+                if (val) {
+                    sendCommand(val);
+                    commandHistory.push(val);
+                    historyIndex = commandHistory.length;
+                }
+                $(this).val('');
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (historyIndex > 0) {
+                    historyIndex--;
+                    $(this).val(commandHistory[historyIndex]);
+                }
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (historyIndex < commandHistory.length - 1) {
+                    historyIndex++;
+                    $(this).val(commandHistory[historyIndex]);
+                } else {
+                    historyIndex = commandHistory.length;
+                    $(this).val('');
+                }
+            }
+        });
+
+        // Character Creation Help Modal
+        function showCharHelp() {
+            $('#charHelpModal').show();
+        }
+
+        function hideCharHelp() {
+            $('#charHelpModal').hide();
+        }
+    </script>
+</body>
+</html>

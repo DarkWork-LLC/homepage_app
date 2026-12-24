@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gangwar MUD — MajorMUD Terminal</title>
+    <link rel="icon" href="data:,">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    {% load static %}<link rel="stylesheet" href="{% static 'game/css/style.css' %}">
+</head>
+<body>
+    <div id="loginScreen">
+        <pre id="asciiArt">::$$$$$$$$$$$$$$$$$::7$$$$$7$7$$$77$7:::77$$$$$$$$$$$$$$$$$7::
+:$$7:::::::::::::::$87:::$7:::::::::$7::::::::::::::::7$$::
+:$$7:::::::::::::::$87:::$7:::::::::$7::::::::::::::::7$$::
+:$$7::::::::::::::$87::::::::::::::::::::::::::::::::::7$$::
+:$$7:::::::::::::7$7$$$77$7$$$7$$$$$$$$$$7$7$$$7$$$$$777$7::
+:$$7:::::::::::::$87:::::::7$$::::7$$$$$7::::7$7:::7$$$7::::
+:$$7:::::::::::::$87:::::::$7::::::$7:::::::::$7:::7$$::::::
+:$$$$$$$$$$$$$$$$7::::::::7$$::::::7$$$$$7::::7$$$77$$7:::::</pre>
+        <div class="subtitle">GANG WAR — BLOOD IN THE STREETS</div>
+
+        <div id="loginBox" class="box">
+            <h2>Log In</h2>
+            <label>Handle</label>
+            <input type="text" id="loginName" autocomplete="username">
+            <label>Password</label>
+            <input type="password" id="loginPass" autocomplete="current-password">
+            <button id="loginBtn">Connect</button>
+            <div class="error-msg" id="loginError"></div>
+            <div class="toggle-link" id="showRegister">New here? Create a handle.</div>
+        </div>
+
+        <div id="registerBox" class="box" style="display:none;">
+            <h2>Create Character</h2>
+            <label>Handle</label>
+            <input type="text" id="regName" autocomplete="username">
+            <label>Password</label>
+            <input type="password" id="regPass" autocomplete="new-password">
+            <label>Race</label>
+            <select id="regRace">
+                <option value="Human">Human — Versatile Potential</option>
+                <option value="Cyborg">Cyborg — Cybernetic Resilience</option>
+                <option value="Android">Android — Systematic Mind</option>
+                <option value="Mutant">Mutant — Adaptive Biology</option>
+                <option value="Orc">Orc — Overclocked</option>
+                <option value="Elf">Elf — Ancient Grace</option>
+                <option value="Goblin">Goblin — Street Cunning</option>
+                <option value="Void-Walker">Void-Walker — Phase Shift</option>
+                <option value="Synth-Soul">Synth-Soul — Digital Presence</option>
+                <option value="Bio-hacked">Bio-hacked — Adrenal Efficiency</option>
+            </select>
+            <label>Class</label>
+            <select id="regClass">
+                <option value="Street Samurai">Street Samurai</option>
+                <option value="Netrunner">Netrunner</option>
+                <option value="Trickster">Trickster</option>
+            </select>
+            <label>Gang Name (optional)</label>
+            <input type="text" id="regGang" placeholder="e.g. The Syndicate">
+            <button id="registerBtn">Enter the Grid</button>
+            <div class="error-msg" id="registerError"></div>
+            <div class="toggle-link" id="showLogin">Back to log in</div>
+        </div>
+    </div>
+
+    <div id="gameScreen" style="display:none;">
+        <div id="headerBar">
+            <span id="locDisplay">NEON HUB</span>
+            <span id="playerDisplay">OFFLINE</span>
+            <span id="connDisplay"><span id="connDot">&#9679;</span> LINK</span>
+            <a href="/gangwar/play/" id="playLiveLink" style="display:none; margin-left:10px; font-size:0.8em; color:#4CAF50;">▶ Play Live</a>
+        </div>
+        <div id="chatOutput"></div>
+        <div id="inputArea">
+            <span class="prompt" id="playerPrompt">[--] HP [--] MA &gt;</span>
+            <input type="text" id="commandInput" autocomplete="off" spellcheck="false" autofocus>
+        </div>
+    </div>
+    <script>
+    var playerName = '';
+    var loggedIn = false;
+    var commandHistory = [];
+    var historyIndex = 0;
+    var lastNotification = '';
+
+    function getCookie(name) {
+        var cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            var cookies = document.cookie.split(';');
+            for (var i = 0; i < cookies.length; i++) {
+                var c = cookies[i].trim();
+                if (c.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(c.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    var csrftoken = getCookie('csrftoken');
+
+    // Try to connect to the game server and show "Play Live" link if successful
+    setTimeout(function() {
+        var xhr = new XMLHttpRequest();
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState == 4) {
+                var playLiveLink = document.getElementById('playLiveLink');
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    playLiveLink.style.display = 'inline';
+                }
+            }
+        };
+        xhr.open('GET', '/gangwar/play/', true);
+        xhr.send();
+    }, 1000);
+
+    function postJSON(url, data, cb) {
+        $.ajax({
+            url: url, method: 'POST',
+            headers: { 'X-CSRFToken': csrftoken, 'Content-Type': 'application/json' },
+            data: JSON.stringify(data),
+            success: cb,
+            error: function(xhr) {
+                try { cb(JSON.parse(xhr.responseText)); }
+                catch(e) { cb({ message: 'NETWORK ERROR' }); }
+            }
+        });
+    }
+
+    function formatOutput(text) {
+        if (!text) return '';
+        text = text.replace(/\[Location\] (.*)/g, '<span class="msg-room-name">$1</span>');
+        text = text.replace(/\[Exits: (.*)\]/g, '<span class="msg-exits">[Exits: $1]</span>');
+        text = text.replace(/\[Entity\] (.*) is here\./g, '<span class="msg-npc">$1 is here.</span>');
+        text = text.replace(/\[User\] (.*) (\[BOT\]|\[USER\]) is here\./g, '<span class="msg-player">$1 is here.</span>');
+        text = text.replace(/\[CRIT\] (.*)/g, '<span class="msg-combat-crit">[CRIT] $1</span>');
+        text = text.replace(/^(You hit .+ for \d+ damage.+)$/gm, '<span class="msg-combat-hit">$1</span>');
+        text = text.replace(/^(.+ hits you for \d+ damage.*)$/gm, '<span class="msg-combat-hit">$1</span>');
+        text = text.replace(/Gained (.*) exp and (.*) credits\./g, '<span class="msg-gain">Gained $1 exp and $2 credits.</span>');
+        text = text.replace(/\[GRID\] (.*)/g, '<span class="msg-grid">[GRID] $1</span>');
+        text = text.replace(/\[SYSTEM\] (.*)/g, '<span class="msg-system">[SYSTEM] $1</span>');
+        text = text.replace(/\[SAY\] (.*)/g, '<span class="msg-say">$1</span>');
+        var locMatch = text.match(/<span class="msg-room-name">(.*?)<\/span>/);
+        if (locMatch) $('#locDisplay').text(locMatch[1].toUpperCase());
+        return text.replace(/\n/g, '<br>');
+    }
+
+    function appendMessage(text) {
+        if (!text) return;
+        var chat = $('#chatOutput');
+        chat.append('<div>' + formatOutput(text) + '</div>');
+        chat.scrollTop(chat[0].scrollHeight);
+        while (chat.children().length > 200) chat.children().first().remove();
+    }
+
+    function updatePrompt(statusStr) {
+        if (!statusStr) return;
+        var hp = '', ma = '';
+        statusStr.split('|').forEach(function(p) {
+            var kv = p.split(':');
+            if (kv[0] === 'HP') hp = kv[1];
+            if (kv[0] === 'MA') ma = kv[1];
+        });
+        $('#playerPrompt').text('[' + hp + '] HP [' + ma + '] MA >');
+    }
+
+    function refreshPlayerDisplay() {
+        $.get('/player/info/', function(res) {
+            if (res.authenticated !== false) {
+                $('#playerDisplay').text(res.player_name + '  LV:' + res.level);
+            }
+        });
+    }
+
+    function processPoll(data) {
+        if (!data) return;
+        if (data.authenticated === false) {
+            $('#gameScreen').hide(); $('#loginScreen').show(); loggedIn = false;
+            return;
+        }
+        if (data.notification && data.notification !== lastNotification) {
+            appendMessage('\n' + data.notification);
+            lastNotification = data.notification;
+        }
+        if (data.chat && data.chat.length) {
+            data.chat.forEach(function(m) {
+                appendMessage('\n[' + m.player + (m.is_bot ? ' (BOT)' : '') + ']: ' + m.message);
+            });
+        }
+        if (data.status) updatePrompt(data.status);
+    }
+
+    function startPolling() {
+        setInterval(function() { if (loggedIn) $.get('/poll/', processPoll); }, 3000);
+    }
+
+    function sendCommand(cmd) {
+        postJSON('/command/', { command: cmd }, function(res) {
+            if (res && res.output) appendMessage('\n' + res.output);
+            if (res) updatePrompt(res.status);
+        });
+    }
+    function doLogin() {
+        var name = $('#loginName').val().trim();
+        var pass = $('#loginPass').val();
+        if (!name || !pass) { $('#loginError').text('Enter handle and password.'); return; }
+        postJSON('/login/', { name: name, password: pass }, function(res) {
+            if (res && res.status === 'ok') { loggedIn = true; $('#loginError').text(''); enterGame(); }
+            else { $('#loginError').text((res && res.message) || 'LOGIN FAILED'); }
+        });
+    }
+
+    function doRegister() {
+        var name = $('#regName').val().trim();
+        var pass = $('#regPass').val();
+        if (!name || !pass) { $('#registerError').text('Enter handle and password.'); return; }
+        postJSON('/register/', {
+            name: name, password: pass,
+            race: $('#regRace').val(), gameClass: $('#regClass').val(),
+            gang_name: $('#regGang').val()
+        }, function(res) {
+            if (res && res.status === 'ok') { loggedIn = true; $('#registerError').text(''); enterGame(); }
+            else { $('#registerError').text((res && res.message) || 'REGISTRATION FAILED'); }
+        });
+    }
+
+    function enterGame() {
+        $('#loginScreen').hide(); $('#gameScreen').show();
+        $('#commandInput').focus();
+        refreshPlayerDisplay();
+        sendCommand('look');
+        appendMessage('\n<span class="msg-system">Type HELP for commands. Bots roam these streets too.</span>');
+        startPolling();
+    }
+
+    $(function() {
+        $('#showRegister').click(function() { $('#loginBox').hide(); $('#registerBox').show(); });
+        $('#showLogin').click(function() { $('#registerBox').hide(); $('#loginBox').show(); });
+        $('#loginBtn').click(doLogin);
+        $('#registerBtn').click(doRegister);
+        $('#loginPass').keypress(function(e) { if (e.key === 'Enter') doLogin(); });
+        $('#regPass').keypress(function(e) { if (e.key === 'Enter') doRegister(); });
+
+        $.get('/player/info/', function(res) {
+            if (res.authenticated !== false) { loggedIn = true; enterGame(); }
+        });
+
+        var pollInterval = null;
+        var origPoll = startPolling;
+        startPolling = function() {
+            if (pollInterval) clearInterval(pollInterval);
+            pollInterval = setInterval(function() { if (loggedIn) $.get('/poll/', processPoll); }, 3000);
+        };
+
+        $('#commandInput').on('keydown', function(e) {
+            if (e.key === 'Enter') {
+                var val = $(this).val().trim();
+                if (val) {
+                    sendCommand(val);
+                    commandHistory.push(val);
+                    historyIndex = commandHistory.length;
+                }
+                $(this).val('');
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (historyIndex > 0) { historyIndex--; $(this).val(commandHistory[historyIndex]); }
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (historyIndex < commandHistory.length - 1) {
+                    historyIndex++; $(this).val(commandHistory[historyIndex]);
+                } else { historyIndex = commandHistory.length; $(this).val(''); }
+            }
+        });
+        $('#gameScreen').on('click', function() { $('#commandInput').focus(); });
+    });
+    </script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gangwar MUD — User Guide</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="{% static 'game/css/style.css' %}">
+</head>
+<body style="overflow:auto;height:auto;display:block;padding:20px">
+    <div style="max-width:800px;margin:0 auto">
+        <h1 style="color:var(--ansi-bright-cyan);text-align:center;margin-bottom:10px;text-shadow:0 0 10px var(--ansi-cyan);font-size:24px">Gang War — User Guide</h1>
+        <p class="subtitle" style="text-align:center">Blood in the Streets • A MajorMUD-style text RPG</p>
+
+        <h2 style="color:var(--ansi-bright-green);border-bottom:1px solid var(--ansi-green);padding-bottom:5px;margin-top:25px">The Premise</h2>
+        <p>You are an inner-city entrepreneur clawing your way up the underground economy. Start with a pistol, $1000 and 5 keys of crack. Deal drugs, recruit gang members, buy guns, dodge the police, and eventually crush the rival Squidies gang to claim the city.</p>
+
+        <h2 style="color:var(--ansi-bright-green);border-bottom:1px solid var(--ansi-green);padding-bottom:5px;margin-top:25px">Commands</h2>
+        <table style="width:100%;border-collapse:collapse;margin:15px 0;color:var(--ansi-white)">
+            <tr><th style="border:1px solid var(--ansi-green);padding:8px;text-align:left">Command</th><th style="border:1px solid var(--ansi-green);padding:8px;text-align:left">Action</th></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">LOOK / L</td><td style="border:1px solid var(--ansi-green);padding:8px">Examine the room</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">NORTH / SOUTH / EAST / WEST</td><td style="border:1px solid var(--ansi-green);padding:8px">Move between sectors</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">INVENTORY / I</td><td style="border:1px solid var(--ansi-green);padding:8px">View your gear &amp; stash</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">STATUS / STATS / SCORE</td><td style="border:1px solid var(--ansi-green);padding:8px">Full character sheet</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">WHO</td><td style="border:1px solid var(--ansi-green);padding:8px">See who is in the sector</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">ATTACK &lt;target&gt;</td><td style="border:1px solid var(--ansi-green);padding:8px">Fight an enemy</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">BUY &lt;weapon&gt;</td><td style="border:1px solid var(--ansi-green);padding:8px">Buy from the gun shop</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">BUY/SELL &lt;qty&gt; &lt;drug&gt;</td><td style="border:1px solid var(--ansi-green);padding:8px">Trade drugs on the market</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">USE &lt;drug&gt;</td><td style="border:1px solid var(--ansi-green);padding:8px">Take a drug (heal or hurt)</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">DRUGSTORE</td><td style="border:1px solid var(--ansi-green);padding:8px">Market prices</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">BANK &lt;d|w|loan|pay&gt; &lt;amt&gt;</td><td style="border:1px solid var(--ansi-green);padding:8px">Banking</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">GUNSHOP / GUNS</td><td style="border:1px solid var(--ansi-green);padding:8px">Browse weapons</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">PICKNSAVE / ID / RECRUIT / HEAL</td><td style="border:1px solid var(--ansi-green);padding:8px">The grocery store / ID / recruit / heal</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">PROSTITUTE</td><td style="border:1px solid var(--ansi-green);padding:8px">Services that heal / recruit</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">GANGWAR / WAR</td><td style="border:1px solid var(--ansi-green);padding:8px">Attack the Squidies</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">FINAL</td><td style="border:1px solid var(--ansi-green);padding:8px">Final assault on the Squidies</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">SAY &lt;msg&gt;</td><td style="border:1px solid var(--ansi-green);padding:8px">Chat in the room</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">TALK &lt;topic&gt;</td><td style="border:1px solid var(--ansi-green);padding:8px">Talk to an NPC</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">REST / WAKE</td><td style="border:1px solid var(--ansi-green);padding:8px">Recovery</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">STEALTH / SNEAK</td><td style="border:1px solid var(--ansi-green);padding:8px">Hide in the shadows</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">MAP</td><td style="border:1px solid var(--ansi-green);padding:8px">Sector grid map</td></tr>
+            <tr><td style="border:1px solid var(--ansi-green);padding:8px">HELP / H / ?</td><td style="border:1px solid var(--ansi-green);padding:8px">This guide</td></tr>
+        </table>
+
+        <h2 style="color:var(--ansi-bright-green);border-bottom:1px solid var(--ansi-green);padding-bottom:5px;margin-top:25px">Class Abilities</h2>
+        <p>Abilities scale with your levels. Cast them by typing the ability name followed by a target.</p>
+        <ul>
+            <li><strong>Street Samurai:</strong> BLADE, ONI_STRIKE, ZANSETSU, MIRAGE, WHIRLWIND, OMNISLASH</li>
+            <li><strong>Netrunner:</strong> HACK, OVERLOAD, SYNAPSE_BURN, BLACKOUT, ZERO_DAY</li>
+            <li><strong>Trickster:</strong> STAB, SHADOW_STEP, BACKSTAB, CONFOUND, GRAND_MYSTERY</li>
+        </ul>
+
+        <h2 style="color:var(--ansi-bright-green);border-bottom:1px solid var(--ansi-green);padding-bottom:5px;margin-top:25px">Races</h2>
+        <ul>
+            <li><strong>Human</strong> — Versatile Potential: gains extra stat points on level up</li>
+            <li><strong>Cyborg</strong> — Cybernetic Resilience: resistance to debuffs</li>
+            <li><strong>Android</strong> — Systematic Mind: mana efficiency</li>
+            <li><strong>Mutant</strong> — Adaptive Biology: stats can exceed caps</li>
+            <li><strong>Void-Walker</strong> — Phase Shift: dodge attacks</li>
+            <li><strong>Orc, Elf, Goblin</strong> — combat and cunning bonuses</li>
+        </ul>
+
+        <h2 style="color:var(--ansi-bright-green);border-bottom:1px solid var(--ansi-green);padding-bottom:5px;margin-top:25px">Drugs &amp; the Market</h2>
+        <p>Drug prices fluctuate like a living market. Buy low, sell high. Using drugs carries risk — some heal, some hurt. Dealers in the shadows can be your best friends or worst enemies. Watch your addiction.</p>
+
+        <h2 style="color:var(--ansi-bright-green);border-bottom:1px solid var(--ansi-green);padding-bottom:5px;margin-top:25px">Bots Roam These Streets</h2>
+        <p>The grid is populated by AI gangsters that mimic player behavior. They wander the sectors, trade drugs, chat in local channels, cluster into gangs, and fight anything in their path. Say hello — or watch your six.</p>
+
+        <h2 style="color:var(--ansi-bright-green);border-bottom:1px solid var(--ansi-green);padding-bottom:5px;margin-top:25px">Winning &amp; Losing</h2>
+        <p>Recruit 10+ members and launch the <strong>FINAL</strong> assault to destroy the Squidies and rule the city. Die too often and you run out of lives — the streets are unforgiving.</p>
+
+        <div style="text-align:center;margin:30px 0">
+            <button onclick="window.history.back()">← Back to Terminal</button>
+        </div>
+
+        <p style="text-align:center;color:var(--ansi-bright-black);font-size:12px;margin-top:30px">
+            Gang War: Blood in the Streets — a MajorMUD-style text RPG. All violence and themes are fictional entertainment.
+        </p>
+    </div>
+</body>
+</html>

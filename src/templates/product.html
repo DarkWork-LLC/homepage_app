@@ -19,7 +19,7 @@
         <ul class="document-grid">
             {% for doc in doc_types %}
                 <li class="document-card">
-                    <a href="/{{ project }}/{{ doc }}">{{ doc_type_names[doc] }}</a>
+                    <a href="/{{ project }}/{{ doc }}">{{ doc }}{% if doc == 'readme' %} (README){% elif doc == 'user_guide' %} (User Guide){% elif doc == 'license' %} (License){% elif doc == 'privacy' %} (Privacy Policy){% elif doc == 'architecture' %} (Architecture){% elif doc == 'changelog' %} (Changelog){% elif doc == 'security' %} (Security){% elif doc == 'release_summary' %} (Release Summary){% elif doc == 'release_notes' %} (Release Notes){% endif %}</a>
                 </li>
             {% endfor %}
         </ul>

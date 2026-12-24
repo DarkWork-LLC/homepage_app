@@ -1,10 +1,11 @@
-"""Flask application for Dark Work, LLC homepage_app."""
+"""Flask application for Dark Work, LLC homepage."""
+# pylint: disable=line-too-long, broad-exception-caught
 
 import argparse
 import os
 from datetime import datetime
 
-from flask import Flask, render_template, abort
+from flask import Flask, render_template, abort, send_from_directory, redirect
 
 app = Flask(__name__)
 app.name = 'app'
@@ -64,12 +65,16 @@ PROJECT_LINKS = {
     'battle_chess_mobile': 'https://play.google.com/store/apps/details?id=com.battlechess.battle_chess_mobile'
 }
 
+# Map project slugs to web application endpoints
+WEB_APP_LINKS = {
+    'battle_chess_mobile': '/battle-chess/'
+}
+
 DOC_TYPES = {
     'readme': 'README',
     'user_guide': 'User Guide',
     'license': 'License',
     'privacy': 'Privacy Policy',
-    'architecture': 'Architecture',
     'changelog': 'Changelog',
     'security': 'Security',
     'release_summary': 'Release Summary',
@@ -81,7 +86,6 @@ DOC_TYPE_NAMES = {
     'user_guide': 'User Guide',
     'license': 'License',
     'privacy': 'Privacy Policy',
-    'architecture': 'Architecture',
     'changelog': 'Changelog',
     'security': 'Security',
     'release_summary': 'Release Summary',
@@ -94,7 +98,6 @@ DOC_TYPE_SUFFIXES = {
     'user_guide': 'userguide',
     'license': 'license',
     'privacy': 'privacy',
-    'architecture': 'architecture',
     'changelog': 'changelog',
     'security': 'security',
     'release_summary': 'release_summary',
@@ -108,6 +111,22 @@ def home():
     return render_template('home.html')
 
 
+@app.route('/battle-chess/')
+@app.route('/battle-chess/<path:filename>')
+def battle_chess_web(filename='index.html'):
+    """Serve the Battle Chess web application."""
+    battle_chess_dir = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), '..', 'battle-chess')
+    )
+    return send_from_directory(battle_chess_dir, filename)
+
+
+@app.route('/battle-chess')
+def battle_chess_redirect():
+    """Redirect /battle-chess to /battle-chess/."""
+    return redirect('/battle-chess/', code=302)
+
+
 @app.route('/<project>')
 def product(project):
     """Render a project product page with full README."""
@@ -115,7 +134,6 @@ def product(project):
         abort(404)
 
     prefix = TEMPLATE_PREFIXES.get(project)
-    # Try to load the README content template
     readme_template = f'{prefix}/readme_content.html'
 
     return render_template('product.html',
@@ -123,6 +141,7 @@ def product(project):
                            project_name=PROJECT_NAMES.get(project, project),
                            project_description=PROJECT_DESCRIPTIONS.get(project, ''),
                            project_link=PROJECT_LINKS.get(project),
+                           web_app_link=WEB_APP_LINKS.get(project),
                            readme_template=readme_template,
                            doc_types=DOC_TYPES.keys(),
                            doc_type_names=DOC_TYPE_NAMES)
@@ -161,7 +180,7 @@ def document(project, doc_type):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(
-        description='Dark Work, LLC Homepage Application (homepage_app)'
+        description='Dark Work, LLC Homepage Flask Application'
     )
     parser.add_argument(
         '--port', type=int, default=5000,

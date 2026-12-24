@@ -23,12 +23,12 @@
     <section class="products">
         <h2>Our Products</h2>
         <div class="product-grid">
-            {% for project in projects %}
-                <div class="product-card">
-                    <h3><a href="/{{ project }}">{{ project_names[project] }}</a></h3>
-                    <p>{{ project_descriptions[project] }}</p>
-                </div>
-            {% endfor %}
+        {% for project in projects %}
+            <div class="product-card">
+                <h3><a href="/{{ project }}" class="shiny-title">{{ project }}</a></h3>
+                <p>{{ project_descriptions[project] }}</p>
+            </div>
+        {% endfor %}
         </div>
     </section>
     

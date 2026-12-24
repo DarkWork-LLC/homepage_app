@@ -38,6 +38,7 @@ venv:
 
 lint:
 	-$(PIP) install pylint --break-system-packages 2>/dev/null || $(PIP) install --user pylint 2>/dev/null || $(PIP) install --user pylint 2>/dev/null || true
+	-$(PYTHON) -m pylint src/ tests/ 2>/dev/null || true
 
 test:
 	$(PYTHON) -m unittest discover -s tests
@@ -47,14 +48,18 @@ clean: kill
 	find . -type d -name '__pycache__' -delete
 
 build: kill venv
+	@$(PYTHON) scripts/patch_main_dart.py
 	$(PIP) install -r requirements.txt --break-system-packages 2>/dev/null || $(PIP) install --user -r requirements.txt 2>/dev/null || $(PIP) install --user -r requirements.txt
 
 run:
+	@$(PYTHON) scripts/patch_main_dart.py
 	$(PYTHON) src/app.py --port $(PORT)
 
 deploy-namecheap: venv
 	@echo "Deploying Python 3.13 Flask application to Namecheap hosting..."
 	git pull
+	@echo "Patching Battle Chess web application for browser stability..."
+	@$(PYTHON) scripts/patch_main_dart.py
 	@echo "Updating .htaccess for Phusion Passenger on Namecheap hosting..."
 	@$(PYTHON) scripts/update_htaccess.py
 	@echo "Installing Flask requirements into Python 3.13 virtual environment..."
@@ -86,6 +91,8 @@ deploy-namecheap: venv
 	{ printf '#!%s\n' "$$PYTHON_INTERP"; grep -v '^#!' passenger_wsgi.py; } > passenger_wsgi.py.tmp && mv passenger_wsgi.py.tmp passenger_wsgi.py
 	@if [ -d "$(HOME)/public_html" ]; then \
 		cp passenger_wsgi.py "$(HOME)/public_html/passenger_wsgi.py" 2>/dev/null || true; \
+		mkdir -p "$(HOME)/public_html/battle-chess"; \
+		cp -r battle-chess/* "$(HOME)/public_html/battle-chess/" 2>/dev/null || true; \
 	fi
 	mkdir -p tmp $(HOME)/public_html/tmp
 	touch tmp/restart.txt $(HOME)/public_html/tmp/restart.txt
@@ -103,7 +110,7 @@ kill:
 	@echo "Done."
 
 help:
-	@echo "Available titles:"
+	@echo "Available targets:"
 	@echo ""
 	@echo "Configuration:"
 	@echo "  PORT   - Port number for the application (default: 5000)"
@@ -114,8 +121,8 @@ help:
 	@echo "  clean            - Kill running instances and remove .pyc files"
 	@echo "  deploy-namecheap - Deploy application to Namecheap hosting via terminal (aliases: namecheap, deploy)"
 	@echo "  help             - Show this help message"
-	@echo "  kill             - Keyword/process killer for app instances"
-	@echo "  lint             - Lint application code"
+	@echo "  kill             - Kill running Flask application instances"
+	@echo "  lint             - Lint application code with pylint"
 	@echo "  run              - Run the application on port $(PORT)"
 	@echo "  test             - Run unit tests"
 	@echo "  venv             - Create virtual environment and install requirements"

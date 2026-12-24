@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DreamaVision - User Guide - Dark Work, LLC</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <div class="container document-content">
+    <h1>DreamaVision User Guide</h1>
+    <p><strong>© Dark Work, LLC. All rights reserved.</strong></p>
+    <p>Welcome to DreamaVision — your sleep-aware dream journal and procedural dream-art generator.</p>
+    <h2>What DreamaVision does</h2>
+    <p>DreamaVision connects three things: <strong>sleep detection</strong> (when you were asleep and probably dreaming), <strong>dream journaling</strong> (write down what you remember each morning), and <strong>procedural artwork</strong> (your journal entry + interpretation turned into a unique "DreamaVision" painting). Everything runs offline on your device — no accounts, no cloud, no API keys.</p>
+    <h2>First launch &amp; permissions</h2>
+    <p>When you first open the app you land on the <strong>Tonight</strong> tab. You can connect watch sleep data (HealthKit / Health Connect), enable phone screen-time awareness, or log sleep manually.</p>
+    <h2>Writing your dream journal</h2>
+    <p>Go to the <strong>Journal</strong> tab (calendar), tap a day with no dream, then tap <strong>Write this dream</strong>. Type what you remember, pick a mood (Peaceful, Joyful, Strange, Frightening, Sorrowful, Angry), toggle <strong>lucid</strong> if you knew you were dreaming, and tap <strong>Save &amp; interpret</strong>.</p>
+    <h2>Interpretation &amp; artwork</h2>
+    <p>After saving, DreamaVision interprets your text using an offline ~90-symbol lexicon, generates a stylized dream painting derived from the interpretation and mood, and shows sleep context (duration, dreaming fraction, watch/phone/manual source).</p>
+    <h2>The calendar journal</h2>
+    <p>The Journal tab shows a month view. Days with dreams are marked with a mood-colored dot and a sleep icon (watch / phone / manual). Tap a day to see its dream text, mood, and sleep info.</p>
+    <h2>Moods &amp; lucidity</h2>
+    <p>Each dream carries a mood that colours its UI dot and artwork palette. Mark lucid when you knew you were dreaming — this adds a special reading to the interpretation.</p>
+    <h2>Privacy</h2>
+    <p>DreamaVision is fully offline: dream text, interpretations, and artwork never leave your device. Sleep data is read only from local health/screen-time APIs and stored in a local SQLite database. No network calls are made for any feature.</p>
+    </div>
+    <div style="padding: 20px; text-align: left;"><a href="/dreama_vision" style="color: #007bff; text-decoration: none; font-weight: bold; font-size: 1.2em;">&larr; Back to DreamaVision Product Page</a></div>
+</body>
+</html>
