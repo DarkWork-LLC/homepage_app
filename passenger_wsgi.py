@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!.venv/bin/python
 """WSGI entry point for Phusion Passenger on Namecheap hosting."""
 
 import glob
