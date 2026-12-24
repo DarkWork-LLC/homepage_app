@@ -2,22 +2,22 @@
 
 # Configuration
 PORT ?= 5000
-PYTHON ?= $(shell which python3.13 2>/dev/null || which python3 2>/dev/null || echo "python3")
+PYTHON ?= $(shell which python3.14 2>/dev/null || which python3.13 2>/dev/null || which python3 2>/dev/null || echo "python3")
 PIP ?= $(PYTHON) -m pip
 
 all: lint test build run
 
-PYTHON_VERSION ?= $(shell $(PYTHON) -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null || echo "3.13")
+PYTHON_VERSION ?= $(shell $(PYTHON) -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null || echo "3.14")
 
 venv:
-	@echo "Configuring Python 3.13 virtual environment at .venv..."
+	@echo "Configuring Python virtual environment at .venv using $(PYTHON)..."
 	@unset VIRTUAL_ENV; \
 	HOME_APP="$(HOME)/homepage_app"; \
 	mkdir -p "$$HOME_APP" 2>/dev/null || true; \
 	if [ ! -f ".venv/bin/python" ]; then \
-		echo "Creating virtualenv at .venv using Python 3.13..."; \
+		echo "Creating virtualenv at .venv..."; \
 		rm -rf .venv; \
-		python3.13 -m venv --system-site-packages --clear ".venv" 2>/dev/null || python3 -m venv --system-site-packages --clear ".venv" 2>/dev/null || virtualenv --system-site-packages .venv 2>/dev/null || true; \
+		python3.14 -m venv --system-site-packages --clear ".venv" 2>/dev/null || python3.13 -m venv --system-site-packages --clear ".venv" 2>/dev/null || python3 -m venv --system-site-packages --clear ".venv" 2>/dev/null || virtualenv --system-site-packages .venv 2>/dev/null || true; \
 	fi; \
 	if [ ! -f ".venv/bin/pip" ]; then \
 		echo "Bootstrapping pip in virtualenv..."; \
@@ -56,15 +56,15 @@ run:
 	$(PYTHON) src/app.py --port $(PORT)
 
 deploy-namecheap: venv
-	@echo "Deploying Python 3.13 Flask application to Namecheap hosting..."
+	@echo "Deploying Python Flask application to Namecheap hosting..."
 	git pull
 	@echo "Patching Battle Chess web application for browser stability..."
 	@$(PYTHON) scripts/patch_main_dart.py
 	@echo "Updating .htaccess for Phusion Passenger on Namecheap hosting..."
 	@$(PYTHON) scripts/update_htaccess.py
-	@echo "Installing Flask requirements into Python 3.13 virtual environment..."
+	@echo "Installing Flask requirements into Python virtual environment..."
 	@VENV_PIP=""; \
-	for p in .venv/bin/pip $(HOME)/virtualenv/homepage_app/3.13/bin/pip $(HOME)/virtualenv/homepage_app/*/bin/pip; do \
+	for p in .venv/bin/pip $(HOME)/virtualenv/homepage_app/*/bin/pip $(HOME)/virtualenv/homepage_app/3.14/bin/pip $(HOME)/virtualenv/homepage_app/3.13/bin/pip; do \
 		if [ -f "$$p" ]; then \
 			VENV_PIP="$$p"; \
 			break; \
@@ -77,16 +77,16 @@ deploy-namecheap: venv
 		echo "Attempting standard pip install..."; \
 		$(PIP) install -r requirements.txt --user 2>/dev/null || $(PIP) install -r requirements.txt --break-system-packages 2>/dev/null || $(PIP) install -r requirements.txt || true; \
 	fi
-	@echo "Updating passenger_wsgi.py with Python 3.13 virtualenv python shebang..."
+	@echo "Updating passenger_wsgi.py with virtualenv python shebang..."
 	@PYTHON_INTERP=""; \
-	for p in .venv/bin/python $(HOME)/virtualenv/homepage_app/3.13/bin/python $(HOME)/virtualenv/homepage_app/*/bin/python; do \
+	for p in .venv/bin/python $(HOME)/virtualenv/homepage_app/*/bin/python $(HOME)/virtualenv/homepage_app/3.14/bin/python $(HOME)/virtualenv/homepage_app/3.13/bin/python; do \
 		if [ -x "$$p" ]; then \
 			PYTHON_INTERP="$$p"; \
 			break; \
 		fi; \
 	done; \
 	if [ -z "$$PYTHON_INTERP" ]; then \
-		PYTHON_INTERP="$$(which python3.13 || which python3 || echo "/usr/bin/python3")"; \
+		PYTHON_INTERP="$$(which python3.14 || which python3.13 || which python3 || echo "/usr/bin/python3")"; \
 	fi; \
 	{ printf '#!%s\n' "$$PYTHON_INTERP"; grep -v '^#!' passenger_wsgi.py; } > passenger_wsgi.py.tmp && mv passenger_wsgi.py.tmp passenger_wsgi.py
 	@if [ -d "$(HOME)/public_html" ]; then \

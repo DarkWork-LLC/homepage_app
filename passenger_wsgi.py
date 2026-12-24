@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
 """WSGI entry point combining Flask (homepage) and Django (Gangwar MUD) for Phusion Passenger."""
 
-import glob
 import os
 import sys
+
+# Fix cPanel / LiteSpeed FCGI PYTHONHOME mismatch where PYTHONHOME points to a non-existent python version
+if 'PYTHONHOME' in os.environ:
+    ph = os.environ['PYTHONHOME']
+    if not os.path.exists(ph) or not os.path.exists(os.path.join(ph, 'lib')):
+        os.environ.pop('PYTHONHOME', None)
+os.environ['PYTHONHOME'] = sys.prefix
+
+import glob
 import traceback
 from datetime import datetime
 

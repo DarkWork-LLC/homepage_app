@@ -153,6 +153,7 @@ def gangwar_play():
             content = f.read()
         content = content.replace('{% load static %}', '')
         content = content.replace("{% static 'game/css/style.css' %}", url_for('gangwar_static', filename='game/css/style.css'))
+        content = content.replace('/static/game/images/dark_work_logo.svg', url_for('static', filename='images/dark_work_logo.svg'))
         return content
     return "Gang War MUD game interface not found.", 404
 
@@ -179,6 +180,7 @@ def darknesses_play():
         content = content.replace('{% load static %}', '')
         content = content.replace("{% static 'css/style.css' %}", url_for('darknesses_static', filename='css/style.css'))
         content = content.replace("{% static 'js/chat.js' %}", url_for('darknesses_static', filename='js/chat.js'))
+        content = content.replace('/static/game/images/dark_work_logo.svg', url_for('static', filename='images/dark_work_logo.svg'))
         return content
     return "Darknesses BBS game interface not found.", 404
 
