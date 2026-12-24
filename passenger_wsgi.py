@@ -1,27 +1,20 @@
 #!/usr/bin/env python3
 """WSGI entry point combining Flask (homepage) and Django (Gangwar MUD) for Phusion Passenger."""
 
+import glob
 import os
 import sys
+import traceback
+from datetime import datetime
 
-# Prevent infinite self-import recursion caused by cPanel passenger stubs
-if getattr(sys, '_passenger_wsgi_loading', False):
-    from app import app as application
-else:
-    sys._passenger_wsgi_loading = True
-
-# Fix cPanel / LiteSpeed FCGI PYTHONHOME mismatch where PYTHONHOME points to a non-existent python version
+# 1. Fix cPanel / LiteSpeed FCGI PYTHONHOME mismatch where PYTHONHOME points to a non-existent python version
 if 'PYTHONHOME' in os.environ:
     ph = os.environ['PYTHONHOME']
     if not os.path.exists(ph) or not os.path.exists(os.path.join(ph, 'lib')):
         os.environ.pop('PYTHONHOME', None)
 os.environ['PYTHONHOME'] = sys.prefix
 
-import glob
-import traceback
-from datetime import datetime
-
-# Get absolute path of current directory
+# 2. Get absolute path of current directory
 try:
     CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 except NameError:
@@ -42,46 +35,53 @@ def log_error(err_str):
                 pass
 
 
+# 3. Add project paths to sys.path
+candidate_dirs = [
+    CURRENT_DIR,
+    os.path.join(HOME, 'homepage_app'),
+    os.path.join(HOME, 'public_html')
+]
+
+for pdir in candidate_dirs:
+    if os.path.isdir(pdir) and pdir not in sys.path:
+        sys.path.insert(0, pdir)
+    src_dir = os.path.join(pdir, 'src')
+    if os.path.isdir(src_dir) and src_dir not in sys.path:
+        sys.path.insert(0, src_dir)
+    gangwar_dir = os.path.join(src_dir, 'gangwar')
+    if os.path.isdir(gangwar_dir) and gangwar_dir not in sys.path:
+        sys.path.insert(0, gangwar_dir)
+
+# 4. Universally discover and add virtual environment site-packages to sys.path BEFORE any imports!
+possible_site_packages = []
+
+if sys.executable:
+    exec_dir = os.path.dirname(sys.executable)
+    venv_prefix = os.path.dirname(exec_dir)
+    possible_site_packages.extend(glob.glob(os.path.join(venv_prefix, 'lib', 'python*', 'site-packages')))
+    possible_site_packages.extend(glob.glob(os.path.join(venv_prefix, 'lib64', 'python*', 'site-packages')))
+
+cpanel_virtualenv_root = os.path.join(HOME, 'virtualenv')
+if os.path.isdir(cpanel_virtualenv_root):
+    possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', '*', 'lib', 'python*', 'site-packages')))
+    possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', 'lib', 'python*', 'site-packages')))
+
+for venv_base in candidate_dirs:
+    possible_site_packages.extend(glob.glob(os.path.join(venv_base, '.venv', 'lib*', 'python*', 'site-packages')))
+    possible_site_packages.extend(glob.glob(os.path.join(venv_base, 'venv', 'lib*', 'python*', 'site-packages')))
+
+for site_packages in possible_site_packages:
+    if os.path.exists(site_packages) and site_packages not in sys.path:
+        sys.path.insert(0, site_packages)
+
+# 5. Prevent infinite self-import recursion caused by cPanel passenger stubs
+if getattr(sys, '_passenger_wsgi_loading', False):
+    from app import app as application
+else:
+    sys._passenger_wsgi_loading = True
+
+
 try:
-    # Candidate project directories
-    candidate_dirs = [
-        CURRENT_DIR,
-        os.path.join(HOME, 'homepage_app'),
-        os.path.join(HOME, 'public_html')
-    ]
-
-    for pdir in candidate_dirs:
-        if os.path.isdir(pdir) and pdir not in sys.path:
-            sys.path.insert(0, pdir)
-        src_dir = os.path.join(pdir, 'src')
-        if os.path.isdir(src_dir) and src_dir not in sys.path:
-            sys.path.insert(0, src_dir)
-        gangwar_dir = os.path.join(src_dir, 'gangwar')
-        if os.path.isdir(gangwar_dir) and gangwar_dir not in sys.path:
-            sys.path.insert(0, gangwar_dir)
-
-    # Universally discover and add virtual environment site-packages on Namecheap/cPanel
-    possible_site_packages = []
-
-    if sys.executable:
-        exec_dir = os.path.dirname(sys.executable)
-        venv_prefix = os.path.dirname(exec_dir)
-        possible_site_packages.extend(glob.glob(os.path.join(venv_prefix, 'lib', 'python*', 'site-packages')))
-        possible_site_packages.extend(glob.glob(os.path.join(venv_prefix, 'lib64', 'python*', 'site-packages')))
-
-    cpanel_virtualenv_root = os.path.join(HOME, 'virtualenv')
-    if os.path.isdir(cpanel_virtualenv_root):
-        possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', '*', 'lib', 'python*', 'site-packages')))
-        possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', 'lib', 'python*', 'site-packages')))
-
-    for venv_base in candidate_dirs:
-        possible_site_packages.extend(glob.glob(os.path.join(venv_base, '.venv', 'lib*', 'python*', 'site-packages')))
-        possible_site_packages.extend(glob.glob(os.path.join(venv_base, 'venv', 'lib*', 'python*', 'site-packages')))
-
-    for site_packages in possible_site_packages:
-        if os.path.exists(site_packages) and site_packages not in sys.path:
-            sys.path.insert(0, site_packages)
-
     # Import Flask app
     from app import app as flask_app
 
