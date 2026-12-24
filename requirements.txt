@@ -1,4 +1,5 @@
 Flask
+django
 markdown
 gunicorn
 flask-socketio
