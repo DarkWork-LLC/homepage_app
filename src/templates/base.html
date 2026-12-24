@@ -22,7 +22,7 @@
             <nav>
                 <a href="/">Home</a>
                 {% for project in projects %}
-                    <a href="/{{ project }}">{{ project }}</a>
+                    <a href="/{{ project }}">{{ project_names[project] }}</a>
                 {% endfor %}
             </nav>
         </div>

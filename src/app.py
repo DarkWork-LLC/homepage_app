@@ -5,69 +5,79 @@ import argparse
 import os
 from datetime import datetime
 
-from flask import Flask, render_template, abort, send_from_directory, redirect
+from flask import Flask, render_template, abort, send_from_directory, redirect, url_for
 
 app = Flask(__name__)
 app.name = 'app'
 
 PROJECTS = [
-    'dumb_phone',
+    'battle_chess_mobile',
     'darknesses',
     'darkwork',
-    'zombie_tim',
-    'battle_chess_mobile',
+    'dreama_vision',
+    'dumb_phone',
+    'gangwar',
     'nervous',
     'securephone',
-    'snesgems'
+    'snesgems',
+    'zombie_tim'
 ]
 
 # Map project slugs to their display names
 PROJECT_NAMES = {
-    'dumb_phone': 'Dumb Phone',
+    'battle_chess_mobile': 'Battle Chess',
     'darknesses': 'Darknesses BBS',
     'darkwork': 'Darkworks Lab',
-    'zombie_tim': 'Zombie Tim',
-    'battle_chess_mobile': 'Battle Chess',
+    'dreama_vision': 'DreamaVision',
+    'dumb_phone': 'Dumb Phone',
+    'gangwar': 'Gang War MUD',
     'nervous': 'Nervous?',
     'securephone': 'SecurePhone',
-    'snesgems': 'SNES Gems Emulator'
+    'snesgems': 'SNES Gems Emulator',
+    'zombie_tim': 'Zombie Tim'
 }
 
 # Map project slugs to their descriptions
 PROJECT_DESCRIPTIONS = {
-    'dumb_phone': 'A comprehensive network security application for Android and iOS that provides real-time protection against threats, monitoring network traffic, and blocking malicious connections through two distinct firewall modes.',
+    'battle_chess_mobile': 'A visceral, cartoon-style chess game built with Flutter and the Flame engine. Featuring chunky pieces with big personalities and high-impact combat animations.',
     'darknesses': 'A professional multi-user, terminal-style cyberpunk RPG (MUD) built with Django. Explore a procedurally generated grid, engage in tactical combat, and compete with other users in a gritty neon-soaked world.',
     'darkwork': 'Darkworks Lab is a local-first security monitoring application built with Flutter for Android and Linux. It brings Bluetooth and network discovery, hardware telemetry, system monitoring, filesystem integrity scanning, event logging, and SDR status into one responsive interface.',
-    'zombie_tim': 'Zombie Tim is the world\'s first undead AI assistant with a gory, beautiful UI, enhanced intelligence, and word-learning capabilities!',
-    'battle_chess_mobile': 'A visceral, cartoon-style chess game built with Flutter and the Flame engine. Featuring chunky pieces with big personalities and high-impact combat animations.',
+    'dreama_vision': 'A sleep-aware dream journal built with Flutter and Flame. Fuses watch sleep data with phone screen-time quiet periods to infer sleep cycles and dreaming windows, offering offline dream journaling and symbol-based interpretation.',
+    'dumb_phone': 'A comprehensive network security application for Android and iOS that provides real-time protection against threats, monitoring network traffic, and blocking malicious connections through two distinct firewall modes.',
+    'gangwar': 'Gang War is a brutal text-based role-playing game set in a dystopian urban wasteland where you build and command a criminal empire through drug trafficking, violent gang warfare, and ruthless street survival.',
     'nervous': 'A state-of-the-art Flutter mobile application developed by Dark Work, LLC that measures real-time nervousness, anxiety, and physiological stress using phone sensors and paired smartwatch biometrics.',
     'securephone': 'SecurePhone is a communications prototype with Tor-backed SMS relay requests and call signaling.',
-    'snesgems': 'A Python-Django web application that runs Super Nintendo (SNES) games directly in your browser with WebAssembly Snes9x, mobile touch controls, browser save states, and a WYSIWYG rich-text page editor.'
+    'snesgems': 'A Python-Django web application that runs Super Nintendo (SNES) games directly in your browser with WebAssembly Snes9x, mobile touch controls, browser save states, and a WYSIWYG rich-text page editor.',
+    'zombie_tim': 'Zombie Tim is the world\'s first undead AI assistant with a gory, beautiful UI, enhanced intelligence, and word-learning capabilities!'
 }
 
 # Map project slugs to their template name prefix
 TEMPLATE_PREFIXES = {
-    'dumb_phone': 'dumb_phone',
+    'battle_chess_mobile': 'battle_chess_mobile',
     'darknesses': 'darknesses',
     'darkwork': 'darkwork',
-    'zombie_tim': 'zombie_tim',
-    'battle_chess_mobile': 'battle_chess_mobile',
+    'dreama_vision': 'dreama_vision',
+    'dumb_phone': 'dumb_phone',
+    'gangwar': 'gangwar',
     'nervous': 'nervous',
     'securephone': 'securephone',
-    'snesgems': 'snesgems'
+    'snesgems': 'snesgems',
+    'zombie_tim': 'zombie_tim'
 }
 
 # Map project slugs to live links
 PROJECT_LINKS = {
+    'battle_chess_mobile': 'https://play.google.com/store/apps/details?id=com.battlechess.battle_chess_mobile',
     'darknesses': 'https://darknesses.pythonanywhere.com',
-    'snesgems': 'https://hoobylab.pythonanywhere.com',
     'darkwork': 'https://play.google.com/store/apps/details?id=com.darkworks.lab',
-    'battle_chess_mobile': 'https://play.google.com/store/apps/details?id=com.battlechess.battle_chess_mobile'
+    'gangwar': '/gangwar/play',
+    'snesgems': 'https://hoobylab.pythonanywhere.com'
 }
 
 # Map project slugs to web application endpoints
 WEB_APP_LINKS = {
-    'battle_chess_mobile': '/battle-chess/'
+    'battle_chess_mobile': '/battle-chess/',
+    'gangwar': '/gangwar/play'
 }
 
 DOC_TYPES = {
@@ -75,6 +85,7 @@ DOC_TYPES = {
     'user_guide': 'User Guide',
     'license': 'License',
     'privacy': 'Privacy Policy',
+    'terms': 'Terms of Service',
     'changelog': 'Changelog',
     'security': 'Security',
     'release_summary': 'Release Summary',
@@ -86,6 +97,7 @@ DOC_TYPE_NAMES = {
     'user_guide': 'User Guide',
     'license': 'License',
     'privacy': 'Privacy Policy',
+    'terms': 'Terms of Service',
     'changelog': 'Changelog',
     'security': 'Security',
     'release_summary': 'Release Summary',
@@ -98,6 +110,7 @@ DOC_TYPE_SUFFIXES = {
     'user_guide': 'userguide',
     'license': 'license',
     'privacy': 'privacy',
+    'terms': 'terms',
     'changelog': 'changelog',
     'security': 'security',
     'release_summary': 'release_summary',
@@ -125,6 +138,31 @@ def battle_chess_web(filename='index.html'):
 def battle_chess_redirect():
     """Redirect /battle-chess to /battle-chess/."""
     return redirect('/battle-chess/', code=302)
+
+
+@app.route('/gangwar/play')
+@app.route('/gangwar/play/')
+def gangwar_play():
+    """Serve the Gang War MUD web application interface."""
+    game_html_path = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), '..', 'src', 'gangwar', 'templates', 'game', 'game.html')
+    )
+    if os.path.exists(game_html_path):
+        with open(game_html_path, 'r', encoding='utf-8') as f:
+            content = f.read()
+        content = content.replace('{% load static %}', '')
+        content = content.replace("{% static 'game/css/style.css' %}", url_for('gangwar_static', filename='game/css/style.css'))
+        return content
+    return "Gang War MUD game interface not found.", 404
+
+
+@app.route('/gangwar/static/<path:filename>')
+def gangwar_static(filename):
+    """Serve Gang War static assets."""
+    gangwar_static_dir = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), '..', 'src', 'gangwar', 'static')
+    )
+    return send_from_directory(gangwar_static_dir, filename)
 
 
 @app.route('/<project>')
