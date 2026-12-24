@@ -1,8 +1,7 @@
 """
 Django models for the Gangwar MUD.
 
-A fusion of the Darkness-BBS / MajorMUD reference structure (legacy_code/game/models.py)
-and the gangwar GameState dataclass (src/app.py / model/dataclasses.json).
+Gang War MUD database models for players, rooms, items, NPCs, and combat state.
 """
 from django.db import models
 from django.contrib.auth.models import User

@@ -59,5 +59,11 @@ class TestApp(unittest.TestCase):
         self.assertIn(response.status_code, (200, 301, 302))
         response.close()
 
+    def test_darknesses_web_app(self):
+        """Test Darknesses BBS web app play route."""
+        response = self.client.get('/darknesses/play')
+        self.assertIn(response.status_code, (200, 301, 302))
+        response.close()
+
 if __name__ == '__main__':
     unittest.main()

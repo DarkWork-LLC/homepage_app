@@ -1,13 +1,9 @@
 """
 Game services for the Gangwar MUD.
 
-Fusion of:
-  * Darkness-BBS / MajorMUD reference services (legacy_code/game/services.py)
-    - multiplayer rooms, terminal command dispatch, combat, bot AI, AFK
-      sweeps, polling API, map data, procedural world generation.
-  * Gangwar game content (src/app.py, model/*.json)
-    - drug economy, weapon shop, gang warfare, prostitutes, bank, alleyway
-      exploration, bots that mimic users with chat personalities & trading.
+Multiplayer rooms, terminal command dispatch, combat, bot AI, AFK
+sweeps, polling API, map data, procedural world generation, drug economy,
+weapon shop, gang warfare, bank, and alleyway exploration.
 """
 import json
 import random

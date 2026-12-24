@@ -68,7 +68,7 @@ TEMPLATE_PREFIXES = {
 # Map project slugs to live links
 PROJECT_LINKS = {
     'battle_chess_mobile': 'https://play.google.com/store/apps/details?id=com.battlechess.battle_chess_mobile',
-    'darknesses': 'https://darknesses.pythonanywhere.com',
+    'darknesses': '/darknesses/play',
     'darkwork': 'https://play.google.com/store/apps/details?id=com.darkworks.lab',
     'gangwar': '/gangwar/play',
     'snesgems': 'https://hoobylab.pythonanywhere.com'
@@ -77,6 +77,7 @@ PROJECT_LINKS = {
 # Map project slugs to web application endpoints
 WEB_APP_LINKS = {
     'battle_chess_mobile': '/battle-chess/',
+    'darknesses': '/darknesses/play',
     'gangwar': '/gangwar/play'
 }
 
@@ -163,6 +164,32 @@ def gangwar_static(filename):
         os.path.join(os.path.dirname(__file__), '..', 'src', 'gangwar', 'static')
     )
     return send_from_directory(gangwar_static_dir, filename)
+
+
+@app.route('/darknesses/play')
+@app.route('/darknesses/play/')
+def darknesses_play():
+    """Serve the Darknesses BBS MUD web application interface."""
+    game_html_path = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), '..', 'src', 'darknesses', 'templates', 'darknesses', 'game.html')
+    )
+    if os.path.exists(game_html_path):
+        with open(game_html_path, 'r', encoding='utf-8') as f:
+            content = f.read()
+        content = content.replace('{% load static %}', '')
+        content = content.replace("{% static 'css/style.css' %}", url_for('darknesses_static', filename='css/style.css'))
+        content = content.replace("{% static 'js/chat.js' %}", url_for('darknesses_static', filename='js/chat.js'))
+        return content
+    return "Darknesses BBS game interface not found.", 404
+
+
+@app.route('/darknesses/static/<path:filename>')
+def darknesses_static(filename):
+    """Serve Darknesses static assets."""
+    darknesses_static_dir = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), '..', 'src', 'darknesses', 'static')
+    )
+    return send_from_directory(darknesses_static_dir, filename)
 
 
 @app.route('/<project>')

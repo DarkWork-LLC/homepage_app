@@ -1,8 +1,7 @@
 """
 Django settings for the Gangwar MUD project.
 
-This is the Darkness-BBS / MajorMUD styled terminal client backed by
-gangwar's drug-dealing / gang-warfare game logic.
+This is the Gang War MUD terminal client backed by gangwar's drug-dealing / gang-warfare game logic.
 """
 import os
 from pathlib import Path
@@ -15,7 +14,7 @@ DATA_DIR = BASE_DIR / "data"
 DATA_DIR.mkdir(exist_ok=True)
 
 SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY", "gangwar_major_mud_darkness_bbs_secret_key_777"
+    "DJANGO_SECRET_KEY", "gangwar_mud_secret_key_777"
 )
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
