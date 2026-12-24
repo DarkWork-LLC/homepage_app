@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WSGI entry point for Phusion Passenger on Namecheap hosting."""
+"""WSGI entry point combining Flask (homepage) and Django (Gangwar MUD) for Phusion Passenger."""
 
 import glob
 import os
@@ -29,7 +29,7 @@ def log_error(err_str):
 
 
 try:
-    # Candidate project directories (both local directory and standard homepage_app location)
+    # Candidate project directories
     candidate_dirs = [
         CURRENT_DIR,
         os.path.join(HOME, 'homepage_app'),
@@ -42,24 +42,24 @@ try:
         src_dir = os.path.join(pdir, 'src')
         if os.path.isdir(src_dir) and src_dir not in sys.path:
             sys.path.insert(0, src_dir)
+        gangwar_dir = os.path.join(src_dir, 'gangwar')
+        if os.path.isdir(gangwar_dir) and gangwar_dir not in sys.path:
+            sys.path.insert(0, gangwar_dir)
 
     # Universally discover and add virtual environment site-packages on Namecheap/cPanel
     possible_site_packages = []
 
-    # 0. Check python executable prefix site-packages
     if sys.executable:
         exec_dir = os.path.dirname(sys.executable)
         venv_prefix = os.path.dirname(exec_dir)
         possible_site_packages.extend(glob.glob(os.path.join(venv_prefix, 'lib', 'python*', 'site-packages')))
         possible_site_packages.extend(glob.glob(os.path.join(venv_prefix, 'lib64', 'python*', 'site-packages')))
 
-    # 1. Search ALL cPanel virtualenv paths under ~/virtualenv/ (regardless of app name)
     cpanel_virtualenv_root = os.path.join(HOME, 'virtualenv')
     if os.path.isdir(cpanel_virtualenv_root):
         possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', '*', 'lib', 'python*', 'site-packages')))
         possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', 'lib', 'python*', 'site-packages')))
 
-    # 2. Search local .venv and venv paths
     for venv_base in candidate_dirs:
         possible_site_packages.extend(glob.glob(os.path.join(venv_base, '.venv', 'lib*', 'python*', 'site-packages')))
         possible_site_packages.extend(glob.glob(os.path.join(venv_base, 'venv', 'lib*', 'python*', 'site-packages')))
@@ -68,8 +68,34 @@ try:
         if os.path.exists(site_packages) and site_packages not in sys.path:
             sys.path.insert(0, site_packages)
 
-    # Initialize Flask WSGI application
-    from app import app as application
+    # Import Flask app
+    from app import app as flask_app
+
+    # Import Django app (Gangwar)
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "gangwar.settings")
+    import django
+    django.setup()
+    from gangwar.wsgi import application as django_app
+
+    # Dispatcher WSGI Middleware
+    class DispatcherMiddleware:
+        """Routes requests between Flask (homepage) and Django (Gangwar MUD)."""
+        def __init__(self, flask_application, django_application):
+            self.flask_app = flask_application
+            self.django_app = django_application
+
+        def __call__(self, environ, start_response):
+            path = environ.get('PATH_INFO', '')
+            # Route Gangwar game traffic and API calls to Django
+            django_prefixes = (
+                '/gangwar', '/admin', '/login', '/register', '/logout',
+                '/command', '/poll', '/map', '/player', '/api', '/guide'
+            )
+            if any(path.startswith(prefix) for prefix in django_prefixes):
+                return self.django_app(environ, start_response)
+            return self.flask_app(environ, start_response)
+
+    application = DispatcherMiddleware(flask_app, django_app)
 
 except Exception:
     err_tb = traceback.format_exc()
