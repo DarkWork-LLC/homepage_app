@@ -3,6 +3,7 @@
 
 import glob
 import os
+import site
 import sys
 import traceback
 from datetime import datetime
@@ -52,20 +53,34 @@ for pdir in candidate_dirs:
     if os.path.isdir(gangwar_dir) and gangwar_dir not in sys.path:
         sys.path.insert(0, gangwar_dir)
 
-# 4. Universally discover and add virtual environment site-packages to sys.path BEFORE any imports!
+# 4. Universally discover and add virtual environment & user site-packages to sys.path BEFORE any imports!
 possible_site_packages = []
 
+# A. User site-packages (~/.local/lib/python*/site-packages)
+if hasattr(site, 'getusersitepackages'):
+    user_sp = site.getusersitepackages()
+    if isinstance(user_sp, str):
+        possible_site_packages.append(user_sp)
+    elif isinstance(user_sp, (list, tuple)):
+        possible_site_packages.extend(user_sp)
+
+possible_site_packages.extend(glob.glob(os.path.join(HOME, '.local', 'lib', 'python*', 'site-packages')))
+possible_site_packages.extend(glob.glob(os.path.join(HOME, '.local', 'lib64', 'python*', 'site-packages')))
+
+# B. Executable prefix site-packages
 if sys.executable:
     exec_dir = os.path.dirname(sys.executable)
     venv_prefix = os.path.dirname(exec_dir)
     possible_site_packages.extend(glob.glob(os.path.join(venv_prefix, 'lib', 'python*', 'site-packages')))
     possible_site_packages.extend(glob.glob(os.path.join(venv_prefix, 'lib64', 'python*', 'site-packages')))
 
+# C. cPanel virtualenv paths under ~/virtualenv/
 cpanel_virtualenv_root = os.path.join(HOME, 'virtualenv')
 if os.path.isdir(cpanel_virtualenv_root):
     possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', '*', 'lib', 'python*', 'site-packages')))
     possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', 'lib', 'python*', 'site-packages')))
 
+# D. Local .venv and venv paths
 for venv_base in candidate_dirs:
     possible_site_packages.extend(glob.glob(os.path.join(venv_base, '.venv', 'lib*', 'python*', 'site-packages')))
     possible_site_packages.extend(glob.glob(os.path.join(venv_base, 'venv', 'lib*', 'python*', 'site-packages')))
@@ -76,7 +91,7 @@ for site_packages in possible_site_packages:
 
 # 5. Prevent infinite self-import recursion caused by cPanel passenger stubs
 if getattr(sys, '_passenger_wsgi_loading', False):
-    from app import app as application
+    pass
 else:
     sys._passenger_wsgi_loading = True
 
