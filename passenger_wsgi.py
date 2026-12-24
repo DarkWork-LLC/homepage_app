@@ -1,4 +1,4 @@
-#!.venv/bin/python
+#!/usr/bin/env python3
 """WSGI entry point for Phusion Passenger on Namecheap hosting."""
 
 import glob
@@ -43,17 +43,26 @@ try:
         if os.path.isdir(src_dir) and src_dir not in sys.path:
             sys.path.insert(0, src_dir)
 
-    # Dynamically discover and add virtual environment site-packages on Namecheap/cPanel
+    # Universally discover and add virtual environment site-packages on Namecheap/cPanel
     possible_site_packages = []
 
-    # 1. Search cPanel virtualenv paths: ~/virtualenv/homepage_app/*/lib/python*/site-packages
-    cpanel_venv_dir = os.path.join(HOME, 'virtualenv', 'homepage_app')
-    if os.path.isdir(cpanel_venv_dir):
-        possible_site_packages.extend(glob.glob(os.path.join(cpanel_venv_dir, '*', 'lib', 'python*', 'site-packages')))
+    # 0. Check python executable prefix site-packages
+    if sys.executable:
+        exec_dir = os.path.dirname(sys.executable)
+        venv_prefix = os.path.dirname(exec_dir)
+        possible_site_packages.extend(glob.glob(os.path.join(venv_prefix, 'lib', 'python*', 'site-packages')))
+        possible_site_packages.extend(glob.glob(os.path.join(venv_prefix, 'lib64', 'python*', 'site-packages')))
 
-    # 2. Search local .venv paths: .venv/lib*/python*/site-packages
+    # 1. Search ALL cPanel virtualenv paths under ~/virtualenv/ (regardless of app name)
+    cpanel_virtualenv_root = os.path.join(HOME, 'virtualenv')
+    if os.path.isdir(cpanel_virtualenv_root):
+        possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', '*', 'lib', 'python*', 'site-packages')))
+        possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', 'lib', 'python*', 'site-packages')))
+
+    # 2. Search local .venv and venv paths
     for venv_base in candidate_dirs:
         possible_site_packages.extend(glob.glob(os.path.join(venv_base, '.venv', 'lib*', 'python*', 'site-packages')))
+        possible_site_packages.extend(glob.glob(os.path.join(venv_base, 'venv', 'lib*', 'python*', 'site-packages')))
 
     for site_packages in possible_site_packages:
         if os.path.exists(site_packages) and site_packages not in sys.path:
