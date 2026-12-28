@@ -6,4 +6,3 @@ markdown
 gunicorn
 flask-socketio
 python-socketio
-pyinstaller
