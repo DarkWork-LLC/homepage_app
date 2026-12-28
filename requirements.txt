@@ -1,3 +1,5 @@
+wheel
+setuptools
 Flask
 Flask-SQLAlchemy
 markdown

@@ -39,11 +39,11 @@ venv:
 	else \
 		echo "Virtualenv pip unavailable; trying fallback pip install..."; \
 		if $(PYTHON) -m pip --version >/dev/null 2>&1; then \
-			$(PYTHON) -m pip install -r requirements.txt --break-system-packages || $(PYTHON) -m pip install --user -r requirements.txt; \
+			$(PYTHON) -m pip install -r requirements.txt --user 2>/dev/null || $(PYTHON) -m pip install -r requirements.txt --break-system-packages 2>/dev/null || $(PYTHON) -m pip install -r requirements.txt; \
 		elif command -v pip3 >/dev/null 2>&1; then \
-			pip3 install -r requirements.txt --break-system-packages || pip3 install --user -r requirements.txt; \
+			pip3 install -r requirements.txt --user 2>/dev/null || pip3 install -r requirements.txt --break-system-packages 2>/dev/null || pip3 install -r requirements.txt; \
 		elif command -v pip >/dev/null 2>&1; then \
-			pip install -r requirements.txt --break-system-packages || pip install --user -r requirements.txt; \
+			pip install -r requirements.txt --user 2>/dev/null || pip install -r requirements.txt --break-system-packages 2>/dev/null || pip install -r requirements.txt; \
 		else \
 			echo "Error: No pip or ensurepip found for $(PYTHON)." >&2; \
 			echo "Install python3-venv and python3-pip (e.g. sudo apt install python3-venv python3-pip) and re-run." >&2; \
