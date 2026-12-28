@@ -31,18 +31,27 @@ venv:
 	fi; \
 	if [ -x "$(VENV_PIP)" ]; then \
 		echo "Installing Flask requirements into $(VENV_DIR) using $(VENV_PIP)..."; \
-		"$(VENV_PIP)" install --upgrade pip 2>/dev/null || true; \
+		"$(VENV_PIP)" install --upgrade pip wheel setuptools 2>/dev/null || true; \
+		"$(VENV_PIP)" install wheel setuptools 2>/dev/null || true; \
 		"$(VENV_PIP)" install -r requirements.txt; \
 	elif [ -x "$(VENV_PYTHON)" ] && "$(VENV_PYTHON)" -m pip --version >/dev/null 2>&1; then \
 		echo "Installing Flask requirements into $(VENV_DIR) using $(VENV_PYTHON) -m pip..."; \
+		"$(VENV_PYTHON)" -m pip install --upgrade pip wheel setuptools 2>/dev/null || true; \
+		"$(VENV_PYTHON)" -m pip install wheel setuptools 2>/dev/null || true; \
 		"$(VENV_PYTHON)" -m pip install -r requirements.txt; \
 	else \
 		echo "Virtualenv pip unavailable; trying fallback pip install..."; \
 		if $(PYTHON) -m pip --version >/dev/null 2>&1; then \
+			$(PYTHON) -m pip install --upgrade pip wheel setuptools 2>/dev/null || true; \
+			$(PYTHON) -m pip install wheel setuptools 2>/dev/null || true; \
 			$(PYTHON) -m pip install -r requirements.txt --user 2>/dev/null || $(PYTHON) -m pip install -r requirements.txt --break-system-packages 2>/dev/null || $(PYTHON) -m pip install -r requirements.txt; \
 		elif command -v pip3 >/dev/null 2>&1; then \
+			pip3 install --upgrade pip wheel setuptools 2>/dev/null || true; \
+			pip3 install wheel setuptools 2>/dev/null || true; \
 			pip3 install -r requirements.txt --user 2>/dev/null || pip3 install -r requirements.txt --break-system-packages 2>/dev/null || pip3 install -r requirements.txt; \
 		elif command -v pip >/dev/null 2>&1; then \
+			pip install --upgrade pip wheel setuptools 2>/dev/null || true; \
+			pip install wheel setuptools 2>/dev/null || true; \
 			pip install -r requirements.txt --user 2>/dev/null || pip install -r requirements.txt --break-system-packages 2>/dev/null || pip install -r requirements.txt; \
 		else \
 			echo "Error: No pip or ensurepip found for $(PYTHON)." >&2; \
@@ -107,9 +116,13 @@ deploy-namecheap: venv
 	done; \
 	if [ -n "$$VENV_PIP" ]; then \
 		echo "Using virtualenv pip at $$VENV_PIP"; \
+		"$$VENV_PIP" install --upgrade pip wheel setuptools 2>/dev/null || true; \
+		"$$VENV_PIP" install wheel setuptools 2>/dev/null || true; \
 		"$$VENV_PIP" install -r requirements.txt; \
 	else \
 		echo "Attempting standard pip install..."; \
+		$(PIP) install --upgrade pip wheel setuptools 2>/dev/null || true; \
+		$(PIP) install wheel setuptools 2>/dev/null || true; \
 		$(PIP) install -r requirements.txt --user 2>/dev/null || $(PIP) install -r requirements.txt --break-system-packages 2>/dev/null || $(PIP) install -r requirements.txt || true; \
 	fi
 	@echo "Updating passenger_wsgi.py with virtualenv python shebang..."

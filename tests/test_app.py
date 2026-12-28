@@ -20,6 +20,8 @@ class TestApp(unittest.TestCase):
         response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'Dark Work, LLC', response.data)
+        self.assertIn(b'gangwar', response.data)
+        self.assertIn(b'darknesses', response.data)
 
     def test_static_logo(self):
         """Test that the static logo image is accessible."""

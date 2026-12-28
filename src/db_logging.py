@@ -17,42 +17,50 @@ DEFAULT_DB_PATH = os.path.abspath(
 
 def _ensure_log_table(db_path):
     """Create the app_log table if it does not already exist."""
-    os.makedirs(os.path.dirname(db_path), exist_ok=True)
-    with closing(sqlite3.connect(db_path, timeout=10)) as conn:
-        with conn:
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS app_log (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    timestamp TEXT NOT NULL,
-                    level TEXT NOT NULL,
-                    logger_name TEXT NOT NULL,
-                    message TEXT NOT NULL,
-                    module TEXT,
-                    func_name TEXT,
-                    line_no INTEGER
+    try:
+        os.makedirs(os.path.dirname(db_path), exist_ok=True)
+        with closing(sqlite3.connect(db_path, timeout=30)) as conn:
+            conn.execute("PRAGMA journal_mode=WAL;")
+            with conn:
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS app_log (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        timestamp TEXT NOT NULL,
+                        level TEXT NOT NULL,
+                        logger_name TEXT NOT NULL,
+                        message TEXT NOT NULL,
+                        module TEXT,
+                        func_name TEXT,
+                        line_no INTEGER
+                    )
+                    """
                 )
-                """
-            )
-            conn.execute("CREATE INDEX IF NOT EXISTS ix_app_log_timestamp ON app_log (timestamp)")
-            conn.execute("CREATE INDEX IF NOT EXISTS ix_app_log_level ON app_log (level)")
-            conn.execute("CREATE INDEX IF NOT EXISTS ix_app_log_logger_name ON app_log (logger_name)")
+                conn.execute("CREATE INDEX IF NOT EXISTS ix_app_log_timestamp ON app_log (timestamp)")
+                conn.execute("CREATE INDEX IF NOT EXISTS ix_app_log_level ON app_log (level)")
+                conn.execute("CREATE INDEX IF NOT EXISTS ix_app_log_logger_name ON app_log (logger_name)")
+    except Exception:
+        pass
 
 
 def write_log_entry(logger_name, level, message, db_path=None, module=None, func_name=None, line_no=None):
     """Insert a single log record directly into the SQLite app_log table."""
-    target_db = db_path or DEFAULT_DB_PATH
-    _ensure_log_table(target_db)
-    ts = datetime.now(timezone.utc).isoformat()
-    with closing(sqlite3.connect(target_db, timeout=10)) as conn:
-        with conn:
-            conn.execute(
-                """
-                INSERT INTO app_log (timestamp, level, logger_name, message, module, func_name, line_no)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                """,
-                (ts, level, logger_name, message, module, func_name, line_no),
-            )
+    try:
+        target_db = db_path or DEFAULT_DB_PATH
+        _ensure_log_table(target_db)
+        ts = datetime.now(timezone.utc).isoformat()
+        with closing(sqlite3.connect(target_db, timeout=30)) as conn:
+            conn.execute("PRAGMA journal_mode=WAL;")
+            with conn:
+                conn.execute(
+                    """
+                    INSERT INTO app_log (timestamp, level, logger_name, message, module, func_name, line_no)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (ts, level, logger_name, message, module, func_name, line_no),
+                )
+    except Exception:
+        pass
 
 
 class SQLiteLogHandler(logging.Handler):

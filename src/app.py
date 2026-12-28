@@ -145,7 +145,11 @@ DOC_TYPE_SUFFIXES = {
 @app.route('/')
 def home():
     """Render the homepage."""
-    return render_template('home.html')
+    return render_template(
+        'home.html',
+        projects=PROJECTS,
+        project_descriptions=PROJECT_DESCRIPTIONS
+    )
 
 
 @app.route('/battle-chess/')
