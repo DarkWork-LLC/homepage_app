@@ -2,58 +2,93 @@
 
 # Configuration
 PORT ?= 5000
+VENV_DIR := .venv
+VENV_PYTHON := $(VENV_DIR)/bin/python
+VENV_PIP := $(VENV_DIR)/bin/pip
 PYTHON ?= $(shell which python3.14 2>/dev/null || which python3.13 2>/dev/null || which python3 2>/dev/null || echo "python3")
 PIP ?= $(PYTHON) -m pip
+PYTHON_OVERRIDE := $(filter command line environment,$(origin PYTHON))
 
 all: lint test build run
 
 PYTHON_VERSION ?= $(shell $(PYTHON) -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null || echo "3.14")
 
 venv:
-	@echo "Configuring Python virtual environment at .venv using $(PYTHON)..."
+	@echo "Configuring Python virtual environment at $(VENV_DIR) using $(PYTHON)..."
 	@unset VIRTUAL_ENV; \
-	HOME_APP="$(HOME)/homepage_app"; \
-	mkdir -p "$$HOME_APP" 2>/dev/null || true; \
-	if [ ! -f ".venv/bin/python" ]; then \
-		echo "Creating virtualenv at .venv..."; \
-		rm -rf .venv; \
-		python3.14 -m venv --system-site-packages --clear ".venv" 2>/dev/null || python3.13 -m venv --system-site-packages --clear ".venv" 2>/dev/null || python3 -m venv --system-site-packages --clear ".venv" 2>/dev/null || virtualenv --system-site-packages .venv 2>/dev/null || true; \
+	if [ ! -f "$(VENV_PYTHON)" ] || [ ! -f "$(VENV_DIR)/bin/activate" ]; then \
+		echo "Creating virtualenv at $(VENV_DIR)..."; \
+		rm -rf "$(VENV_DIR)"; \
+		$(PYTHON) -m venv --clear "$(VENV_DIR)" 2>/dev/null || \
+		python3.14 -m venv --clear "$(VENV_DIR)" 2>/dev/null || \
+		python3.13 -m venv --clear "$(VENV_DIR)" 2>/dev/null || \
+		python3 -m venv --clear "$(VENV_DIR)" 2>/dev/null || \
+		virtualenv "$(VENV_DIR)" 2>/dev/null || true; \
 	fi; \
-	if [ ! -f ".venv/bin/pip" ]; then \
+	if [ -x "$(VENV_PYTHON)" ] && [ ! -f "$(VENV_PIP)" ]; then \
 		echo "Bootstrapping pip in virtualenv..."; \
-		.venv/bin/python -m ensurepip --upgrade 2>/dev/null || true; \
+		"$(VENV_PYTHON)" -m ensurepip --upgrade 2>/dev/null || true; \
 	fi; \
-	VENV_PIP=".venv/bin/pip"; \
-	if [ -f "$$VENV_PIP" ]; then \
-		echo "Installing Flask requirements into .venv using $$VENV_PIP..."; \
-		"$$VENV_PIP" install --upgrade pip 2>/dev/null || true; \
-		"$$VENV_PIP" install -r requirements.txt || "$$VENV_PIP" install --user -r requirements.txt || true; \
+	if [ -x "$(VENV_PIP)" ]; then \
+		echo "Installing Flask requirements into $(VENV_DIR) using $(VENV_PIP)..."; \
+		"$(VENV_PIP)" install --upgrade pip 2>/dev/null || true; \
+		"$(VENV_PIP)" install -r requirements.txt; \
+	elif [ -x "$(VENV_PYTHON)" ] && "$(VENV_PYTHON)" -m pip --version >/dev/null 2>&1; then \
+		echo "Installing Flask requirements into $(VENV_DIR) using $(VENV_PYTHON) -m pip..."; \
+		"$(VENV_PYTHON)" -m pip install -r requirements.txt; \
 	else \
-		echo "Fallback pip install..."; \
-		$(PYTHON) -m pip install -r requirements.txt --user 2>/dev/null || $(PYTHON) -m pip install -r requirements.txt --break-system-packages 2>/dev/null || $(PYTHON) -m pip install -r requirements.txt || true; \
+		echo "Virtualenv pip unavailable; trying fallback pip install..."; \
+		if $(PYTHON) -m pip --version >/dev/null 2>&1; then \
+			$(PYTHON) -m pip install -r requirements.txt --break-system-packages || $(PYTHON) -m pip install --user -r requirements.txt; \
+		elif command -v pip3 >/dev/null 2>&1; then \
+			pip3 install -r requirements.txt --break-system-packages || pip3 install --user -r requirements.txt; \
+		elif command -v pip >/dev/null 2>&1; then \
+			pip install -r requirements.txt --break-system-packages || pip install --user -r requirements.txt; \
+		else \
+			echo "Error: No pip or ensurepip found for $(PYTHON)." >&2; \
+			echo "Install python3-venv and python3-pip (e.g. sudo apt install python3-venv python3-pip) and re-run." >&2; \
+			exit 1; \
+		fi; \
 	fi
 	@echo "Virtual environment configuration complete."
-	@echo "Activation command:"
-	@echo "  source $(HOME)/homepage_app/.venv/bin/activate && cd $(HOME)/homepage_app"
+	@if [ -f "$(VENV_DIR)/bin/activate" ]; then \
+		echo "Activation command:"; \
+		echo "  source $(CURDIR)/$(VENV_DIR)/bin/activate"; \
+	fi
 
 lint:
-	-$(PIP) install pylint --break-system-packages 2>/dev/null || $(PIP) install --user pylint 2>/dev/null || $(PIP) install --user pylint 2>/dev/null || true
-	-$(PYTHON) -m pylint src/ tests/ 2>/dev/null || true
+	@PY="$(VENV_PYTHON)"; \
+	if [ -n "$(PYTHON_OVERRIDE)" ] || [ ! -x "$$PY" ]; then PY="$(PYTHON)"; fi; \
+	"$$PY" scripts/log_to_db.py --logger makefile --level INFO "=== make lint started ==="; \
+	if ! "$$PY" -m pylint --version >/dev/null 2>&1; then \
+		"$$PY" -m pip install pylint 2>&1 | "$$PY" scripts/log_to_db.py --logger makefile --level INFO || true; \
+	fi; \
+	"$$PY" -m pylint src/app.py src/db_logging.py src/snes/routes.py src/snes/models.py src/darknesses/routes.py src/darknesses/flask_models.py tests/ scripts/log_to_db.py 2>&1 | "$$PY" scripts/log_to_db.py --logger makefile --level INFO || true; \
+	"$$PY" scripts/log_to_db.py --logger makefile --level INFO "=== make lint finished ==="
 
 test:
-	$(PYTHON) -m unittest discover -s tests
+	@PY="$(VENV_PYTHON)"; \
+	if [ -n "$(PYTHON_OVERRIDE)" ] || [ ! -x "$$PY" ]; then PY="$(PYTHON)"; fi; \
+	"$$PY" -m unittest discover -s tests
 
 clean: kill
-	find . -type f -name '*.pyc' -delete
-	find . -type d -name '__pycache__' -delete
+	@PY="$(VENV_PYTHON)"; \
+	if [ -n "$(PYTHON_OVERRIDE)" ] || [ ! -x "$$PY" ]; then PY="$(PYTHON)"; fi; \
+	"$$PY" scripts/log_to_db.py --logger makefile --level INFO "=== make clean started ==="; \
+	find . -path './.venv' -prune -o -type f -name '*.pyc' -print -exec rm -f {} + 2>&1 | "$$PY" scripts/log_to_db.py --logger makefile --level INFO; \
+	find . -path './.venv' -prune -o -type d -name '__pycache__' -print -exec rm -rf {} + 2>&1 | "$$PY" scripts/log_to_db.py --logger makefile --level INFO; \
+	"$$PY" scripts/log_to_db.py --logger makefile --level INFO "=== make clean finished ==="
 
 build: kill venv
-	@$(PYTHON) scripts/patch_main_dart.py
-	$(PIP) install -r requirements.txt --break-system-packages 2>/dev/null || $(PIP) install --user -r requirements.txt 2>/dev/null || $(PIP) install --user -r requirements.txt
+	@PY="$(VENV_PYTHON)"; \
+	if [ -n "$(PYTHON_OVERRIDE)" ] || [ ! -x "$$PY" ]; then PY="$(PYTHON)"; fi; \
+	"$$PY" scripts/patch_main_dart.py
 
 run:
-	@$(PYTHON) scripts/patch_main_dart.py
-	$(PYTHON) src/app.py --port $(PORT)
+	@PY="$(VENV_PYTHON)"; \
+	if [ -n "$(PYTHON_OVERRIDE)" ] || [ ! -x "$$PY" ]; then PY="$(PYTHON)"; fi; \
+	"$$PY" scripts/patch_main_dart.py && \
+	"$$PY" src/app.py --port $(PORT)
 
 deploy-namecheap: venv
 	@echo "Deploying Python Flask application to Namecheap hosting..."
@@ -103,11 +138,11 @@ namecheap: deploy-namecheap
 deploy: deploy-namecheap
 
 kill:
-	@echo "Killing any running Flask application instances..."
-	-pkill -f "python src/app.py" 2>/dev/null || true
-	-pkill -f "python.*app.py" 2>/dev/null || true
-	-pkill -f "flask" 2>/dev/null || true
-	@echo "Done."
+	@PY="$(VENV_PYTHON)"; \
+	if [ -n "$(PYTHON_OVERRIDE)" ] || [ ! -x "$$PY" ]; then PY="$(PYTHON)"; fi; \
+	echo "Killing any running Flask application instances..."; \
+	(pkill -A -e -f "[p]ython src/app.py" 2>&1 || true; pkill -A -e -f "[p]ython.*src/app.py" 2>&1 || true; pkill -A -e -f "[f]lask" 2>&1 || true) | "$$PY" scripts/log_to_db.py --logger makefile --level INFO; \
+	echo "Done."
 
 help:
 	@echo "Available targets:"

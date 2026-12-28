@@ -65,5 +65,97 @@ class TestApp(unittest.TestCase):
         self.assertIn(response.status_code, (200, 301, 302))
         response.close()
 
+    def test_darknesses_register_login_and_commands(self):
+        """Test Darknesses registration, login, command, poll, and map routes."""
+        import json
+        import sqlite3
+        from app import db
+        from darknesses.flask_models import DarknessUser
+
+        with app.app_context():
+            existing = DarknessUser.query.filter_by(username='testrunner').first()
+            if existing:
+                db.session.delete(existing)
+                db.session.commit()
+
+        # Missing fields rejected
+        bad = self.client.post('/darknesses/play/register/', data={'name': 'onlyname'})
+        self.assertEqual(bad.status_code, 400)
+
+        # Successful registration
+        reg = self.client.post('/darknesses/play/register/', data={
+            'name': 'testrunner',
+            'password': 'secret',
+            'race': 'Human',
+            'gameClass': 'Netrunner',
+            'stats': json.dumps({'str': 10, 'int': 10, 'wil': 10, 'agi': 10, 'hea': 10, 'cha': 10}),
+        })
+        self.assertEqual(reg.status_code, 200)
+        self.assertIn('Welcome to the grid', reg.get_json()['message'])
+
+        # Duplicate handle rejected
+        dup = self.client.post('/darknesses/play/register/', data={
+            'name': 'testrunner',
+            'password': 'secret',
+        })
+        self.assertEqual(dup.status_code, 400)
+
+        # Login succeeds
+        login = self.client.post('/darknesses/play/login/', data={
+            'name': 'testrunner',
+            'password': 'secret',
+        })
+        self.assertEqual(login.status_code, 200)
+        self.assertTrue(login.get_json()['success'])
+
+        # Commands, poll, map work while logged in
+        look = self.client.post('/darknesses/play/command/', json={'command': 'look'})
+        self.assertEqual(look.status_code, 200)
+        self.assertIn('The Neon Hub', look.get_json()['output'])
+
+        move = self.client.post('/darknesses/play/command/', json={'command': 'n'})
+        self.assertEqual(move.status_code, 200)
+        self.assertIn('Chrome Alley', move.get_json()['output'])
+
+        poll = self.client.get('/darknesses/play/poll/')
+        self.assertEqual(poll.status_code, 200)
+        self.assertTrue(poll.get_json()['authenticated'])
+
+        map_res = self.client.get('/darknesses/play/map/')
+        self.assertEqual(map_res.status_code, 200)
+        self.assertGreaterEqual(len(map_res.get_json()['rooms']), 1)
+
+        logout = self.client.post('/darknesses/play/command/', json={'command': 'exit'})
+        self.assertEqual(logout.status_code, 200)
+        self.assertEqual(logout.get_json()['action'], 'exit')
+
+        # Cleanup test user
+        with app.app_context():
+            existing = DarknessUser.query.filter_by(username='testrunner').first()
+            if existing:
+                db.session.delete(existing)
+                db.session.commit()
+
+        # Verify SQLite app_log recorded darknesses and homepage_app events
+        db_path = app.config['SQLALCHEMY_DATABASE_URI'].replace('sqlite:///', '', 1)
+        with sqlite3.connect(db_path) as conn:
+            loggers = {r[0] for r in conn.execute('SELECT DISTINCT logger_name FROM app_log').fetchall()}
+        self.assertIn('darknesses', loggers)
+        self.assertIn('homepage_app', loggers)
+
+    def test_snes_api_and_logging(self):
+        """Test SNES API endpoint returns JSON and logs to SQLite."""
+        import sqlite3
+
+        res = self.client.get('/snes/api/roms/')
+        self.assertEqual(res.status_code, 200)
+        self.assertIn('roms', res.get_json())
+
+        db_path = app.config['SQLALCHEMY_DATABASE_URI'].replace('sqlite:///', '', 1)
+        with sqlite3.connect(db_path) as conn:
+            loggers = {r[0] for r in conn.execute('SELECT DISTINCT logger_name FROM app_log').fetchall()}
+        self.assertIn('snes', loggers)
+
+
 if __name__ == '__main__':
     unittest.main()

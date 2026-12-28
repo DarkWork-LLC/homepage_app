@@ -4,8 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <title>SNES Web Emulator</title>
-    {% load static %}
-    <link rel="stylesheet" href="{% static 'snes/css/style.css' %}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='snes/css/style.css') }}">
     <!-- jQuery CDN -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 </head>
@@ -103,7 +102,7 @@
         </div>
     </div>
 
-    <script type="module" src="{% static 'snes/js/app.js' %}"></script>
+    <script type="module" src="{{ url_for('static', filename='snes/js/app.js') }}"></script>
 <div class="controls-assign">
     <h3>Control Configuration</h3>
     <p>Reassign controls for the SNES emulator.</p>

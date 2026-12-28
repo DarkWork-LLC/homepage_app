@@ -544,7 +544,10 @@
                     appendMessage('<span class="msg-system">' + res.message + '</span>');
                     toggleLoginRegister();
                 }).fail(function(res) { 
-                    alert(res.responseJSON.message); 
+                    var msg = (res.responseJSON && res.responseJSON.message)
+                        ? res.responseJSON.message
+                        : ('Registration failed (HTTP ' + res.status + ').');
+                    alert(msg);
                 });
             } else {
                 $.post('/darknesses/play/login/', { name: name, password: password }, function(res) {

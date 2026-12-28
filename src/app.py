@@ -2,13 +2,29 @@
 # pylint: disable=line-too-long, broad-exception-caught
 
 import argparse
+import logging
 import os
 from datetime import datetime
 
-from flask import Flask, render_template, abort, send_from_directory, redirect, url_for
+from flask import Flask, render_template, abort, send_from_directory, redirect, url_for, request
+from flask_sqlalchemy import SQLAlchemy
+
+from db_logging import configure_logging
 
 app = Flask(__name__)
 app.name = 'app'
+app.secret_key = os.environ.get('SECRET_KEY', 'darkwork-dev-secret-key')
+
+# Database (SQLAlchemy) - reuses the existing db.sqlite3 that holds the
+# snes_rom, wysiwyg_page, darknesses_*, and app_log tables.
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), '..', 'db.sqlite3'
+)
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+db = SQLAlchemy(app)
+
+configure_logging(app, db)
+logger = logging.getLogger('homepage_app')
 
 PROJECTS = [
     'battle_chess_mobile',
@@ -40,14 +56,14 @@ PROJECT_NAMES = {
 # Map project slugs to their descriptions
 PROJECT_DESCRIPTIONS = {
     'battle_chess_mobile': 'A visceral, cartoon-style chess game built with Flutter and the Flame engine. Featuring chunky pieces with big personalities and high-impact combat animations.',
-    'darknesses': 'A professional multi-user, terminal-style cyberpunk RPG (MUD) built with Django. Explore a procedurally generated grid, engage in tactical combat, and compete with other users in a gritty neon-soaked world.',
+    'darknesses': 'A professional multi-user, terminal-style cyberpunk RPG (MUD) built with Flask. Explore a procedurally generated grid, engage in tactical combat, and compete with other users in a gritty neon-soaked world.',
     'darkwork': 'Darkworks Lab is a local-first security monitoring application built with Flutter for Android and Linux. It brings Bluetooth and network discovery, hardware telemetry, system monitoring, filesystem integrity scanning, event logging, and SDR status into one responsive interface.',
     'dreama_vision': 'A sleep-aware dream journal built with Flutter and Flame. Fuses watch sleep data with phone screen-time quiet periods to infer sleep cycles and dreaming windows, offering offline dream journaling and symbol-based interpretation.',
     'dumb_phone': 'A comprehensive network security application for Android and iOS that provides real-time protection against threats, monitoring network traffic, and blocking malicious connections through two distinct firewall modes.',
     'gangwar': 'Gang War is a brutal text-based role-playing game set in a dystopian urban wasteland where you build and command a criminal empire through drug trafficking, violent gang warfare, and ruthless street survival.',
     'nervous': 'A state-of-the-art Flutter mobile application developed by Dark Work, LLC that measures real-time nervousness, anxiety, and physiological stress using phone sensors and paired smartwatch biometrics.',
     'securephone': 'SecurePhone is a communications prototype with Tor-backed SMS relay requests and call signaling.',
-    'snesgems': 'A Python-Django web application that runs Super Nintendo (SNES) games directly in your browser with WebAssembly Snes9x, mobile touch controls, browser save states, and a WYSIWYG rich-text page editor.',
+    'snesgems': 'A Python-Flask web application that runs Super Nintendo (SNES) games directly in your browser with WebAssembly Snes9x, mobile touch controls, browser save states, and a WYSIWYG rich-text page editor.',
     'zombie_tim': 'Zombie Tim is the world\'s first undead AI assistant with a gory, beautiful UI, enhanced intelligence, and word-learning capabilities!'
 }
 
@@ -167,24 +183,6 @@ def gangwar_static(filename):
     return send_from_directory(gangwar_static_dir, filename)
 
 
-@app.route('/darknesses/play')
-@app.route('/darknesses/play/')
-def darknesses_play():
-    """Serve the Darknesses BBS MUD web application interface."""
-    game_html_path = os.path.abspath(
-        os.path.join(os.path.dirname(__file__), '..', 'src', 'darknesses', 'templates', 'darknesses', 'game.html')
-    )
-    if os.path.exists(game_html_path):
-        with open(game_html_path, 'r', encoding='utf-8') as f:
-            content = f.read()
-        content = content.replace('{% load static %}', '')
-        content = content.replace("{% static 'css/style.css' %}", url_for('darknesses_static', filename='css/style.css'))
-        content = content.replace("{% static 'js/chat.js' %}", url_for('darknesses_static', filename='js/chat.js'))
-        content = content.replace('/static/game/images/dark_work_logo.svg', url_for('static', filename='images/dark_work_logo.svg'))
-        return content
-    return "Darknesses BBS game interface not found.", 404
-
-
 @app.route('/darknesses/static/<path:filename>')
 def darknesses_static(filename):
     """Serve Darknesses static assets."""
@@ -192,6 +190,26 @@ def darknesses_static(filename):
         os.path.join(os.path.dirname(__file__), '..', 'src', 'darknesses', 'static')
     )
     return send_from_directory(darknesses_static_dir, filename)
+
+
+# Register Flask blueprints and initialize shared SQLite tables
+from darknesses.routes import darknesses_bp  # noqa: E402
+from snes.routes import snes_bp  # noqa: E402
+
+app.register_blueprint(darknesses_bp, url_prefix='/darknesses/play')
+app.register_blueprint(snes_bp, url_prefix='/snes')
+
+with app.app_context():
+    db.create_all()
+logger.info('Initialized Flask app with Darknesses and SNES blueprints.')
+
+
+@app.after_request
+def log_request(response):
+    """Log HTTP requests to SQLite app_log."""
+    if not request.path.startswith('/static/'):
+        logger.info('%s %s -> %s', request.method, request.path, response.status_code)
+    return response
 
 
 @app.route('/<project>')

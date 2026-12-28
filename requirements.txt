@@ -1,5 +1,5 @@
 Flask
-django
+Flask-SQLAlchemy
 markdown
 gunicorn
 flask-socketio
