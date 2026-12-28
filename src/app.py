@@ -4,12 +4,18 @@
 import argparse
 import logging
 import os
+import sys
 from datetime import datetime
 
-from flask import Flask, render_template, abort, send_from_directory, redirect, url_for, request
+from flask import Flask, render_template, abort, send_from_directory, redirect, url_for, request, jsonify
 from flask_sqlalchemy import SQLAlchemy
+from werkzeug.exceptions import HTTPException
 
 from db_logging import configure_logging
+
+# Prevent double-import / circular import when executed directly as `python src/app.py`
+if __name__ == '__main__':
+    sys.modules['app'] = sys.modules[__name__]
 
 app = Flask(__name__)
 app.name = 'app'
@@ -206,10 +212,29 @@ logger.info('Initialized Flask app with Darknesses and SNES blueprints.')
 
 @app.after_request
 def log_request(response):
-    """Log HTTP requests to SQLite app_log."""
+    """Log HTTP requests (and elevate 4xx/5xx to WARNING/ERROR) to SQLite app_log."""
     if not request.path.startswith('/static/'):
-        logger.info('%s %s -> %s', request.method, request.path, response.status_code)
+        if response.status_code >= 500:
+            logger.error('%s %s -> %s', request.method, request.path, response.status_code)
+        elif response.status_code >= 400:
+            logger.warning('%s %s -> %s', request.method, request.path, response.status_code)
+        else:
+            logger.info('%s %s -> %s', request.method, request.path, response.status_code)
     return response
+
+
+@app.errorhandler(Exception)
+def handle_exception(exc):
+    """Log all unhandled exceptions (and HTTP errors) across the entire app to SQLite."""
+    if isinstance(exc, HTTPException):
+        level = logging.ERROR if exc.code and exc.code >= 500 else logging.WARNING
+        logger.log(level, 'HTTP %s on %s %s: %s', exc.code, request.method, request.path, exc.description)
+        return exc
+
+    logger.exception('Unhandled exception on %s %s', request.method, request.path)
+    if request.path.startswith('/darknesses/play/') or request.path.startswith('/snes/api/'):
+        return jsonify({'message': 'Internal server error.'}), 500
+    return 'Internal Server Error', 500
 
 
 @app.route('/<project>')

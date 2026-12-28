@@ -3,6 +3,9 @@
 import logging
 import os
 import sqlite3
+import sys
+import threading
+import traceback
 from contextlib import closing
 from datetime import datetime, timezone
 
@@ -93,7 +96,7 @@ def configure_logging(app, db=None):
 
     formatter = logging.Formatter('%(asctime)s [%(levelname)s] %(name)s: %(message)s')
 
-    for name in ('homepage_app', 'darknesses', 'snes', app.logger.name):
+    for name in ('homepage_app', 'darknesses', 'snes', 'passenger_wsgi', 'werkzeug', app.logger.name):
         logger = logging.getLogger(name)
         logger.setLevel(logging.INFO)
         logger.propagate = False
@@ -111,7 +114,55 @@ def configure_logging(app, db=None):
             stream_handler.setFormatter(formatter)
             logger.addHandler(stream_handler)
 
+    _install_exception_hooks(db_path)
+
     return db_path
+
+
+def _install_exception_hooks(db_path):
+    """Ensure uncaught main-thread and worker-thread exceptions are logged to SQLite."""
+    if getattr(sys, '_sqlite_excepthook_installed', False):
+        return
+
+    original_excepthook = sys.excepthook
+
+    def sqlite_excepthook(exc_type, exc_value, exc_tb):
+        if not issubclass(exc_type, KeyboardInterrupt):
+            tb_text = ''.join(traceback.format_exception(exc_type, exc_value, exc_tb))
+            try:
+                write_log_entry(
+                    logger_name='homepage_app',
+                    level='CRITICAL',
+                    message=f'Uncaught exception:\n{tb_text}',
+                    db_path=db_path,
+                    module='sys.excepthook',
+                )
+            except Exception:
+                pass
+        original_excepthook(exc_type, exc_value, exc_tb)
+
+    sys.excepthook = sqlite_excepthook
+
+    original_thread_excepthook = threading.excepthook
+
+    def sqlite_thread_excepthook(args):
+        tb_text = ''.join(
+            traceback.format_exception(args.exc_type, args.exc_value, args.exc_traceback)
+        )
+        try:
+            write_log_entry(
+                logger_name='homepage_app',
+                level='ERROR',
+                message=f'Uncaught thread exception in {args.thread}:\n{tb_text}',
+                db_path=db_path,
+                module='threading.excepthook',
+            )
+        except Exception:
+            pass
+        original_thread_excepthook(args)
+
+    threading.excepthook = sqlite_thread_excepthook
+    sys._sqlite_excepthook_installed = True
 
 
 def _define_app_log_model(db):

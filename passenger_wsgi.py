@@ -26,7 +26,13 @@ HOME = os.path.expanduser('~')
 
 
 def log_error(err_str):
-    """Write startup errors to passenger_error.log for server debugging."""
+    """Write startup errors to SQLite app_log and passenger_error.log for server debugging."""
+    try:
+        from db_logging import write_log_entry
+        write_log_entry('passenger_wsgi', 'ERROR', err_str, module='passenger_wsgi')
+    except Exception:
+        pass
+
     for log_dir in [CURRENT_DIR, os.path.join(HOME, 'homepage_app'), os.path.join(HOME, 'public_html')]:
         if os.path.isdir(log_dir):
             try:
@@ -91,9 +97,10 @@ def discover_and_add_site_packages():
 
 discover_and_add_site_packages()
 
-# Self-healing check: verify flask is importable
+# Self-healing check: verify flask and flask_sqlalchemy are importable
 try:
-    import flask
+    import flask  # noqa: F401
+    import flask_sqlalchemy  # noqa: F401
 except ImportError:
     # Attempt automatic pip installation of requirements.txt
     for req_dir in [CURRENT_DIR, os.path.join(HOME, 'homepage_app')]:
@@ -116,8 +123,10 @@ else:
 
 
 try:
-    # Import Flask app (single framework for homepage + all games)
+    # Import Flask app (homepage + darknesses + snes blueprints + SQLite logging)
     from app import app as application
+    from db_logging import write_log_entry
+    write_log_entry('passenger_wsgi', 'INFO', 'Loaded Flask WSGI application successfully.', module='passenger_wsgi')
 
 except Exception:
     err_tb = traceback.format_exc()
