@@ -166,7 +166,7 @@
     }
 
     function refreshPlayerDisplay() {
-        $.get('/player/info/', function(res) {
+        $.get('/gangwar/play/player/info/', function(res) {
             if (res.authenticated !== false) {
                 $('#playerDisplay').text(res.player_name + '  LV:' + res.level);
             }
@@ -192,11 +192,11 @@
     }
 
     function startPolling() {
-        setInterval(function() { if (loggedIn) $.get('/poll/', processPoll); }, 3000);
+        setInterval(function() { if (loggedIn) $.get('/gangwar/play/poll/', processPoll); }, 3000);
     }
 
     function sendCommand(cmd) {
-        postJSON('/command/', { command: cmd }, function(res) {
+        postJSON('/gangwar/play/command/', { command: cmd }, function(res) {
             if (res && res.output) appendMessage('\n' + res.output);
             if (res) updatePrompt(res.status);
         });
@@ -205,7 +205,7 @@
         var name = $('#loginName').val().trim();
         var pass = $('#loginPass').val();
         if (!name || !pass) { $('#loginError').text('Enter handle and password.'); return; }
-        postJSON('/login/', { name: name, password: pass }, function(res) {
+        postJSON('/gangwar/play/login/', { name: name, password: pass }, function(res) {
             if (res && res.status === 'ok') { loggedIn = true; $('#loginError').text(''); enterGame(); }
             else { $('#loginError').text((res && res.message) || 'LOGIN FAILED'); }
         });
@@ -215,7 +215,7 @@
         var name = $('#regName').val().trim();
         var pass = $('#regPass').val();
         if (!name || !pass) { $('#registerError').text('Enter handle and password.'); return; }
-        postJSON('/register/', {
+        postJSON('/gangwar/play/register/', {
             name: name, password: pass,
             race: $('#regRace').val(), gameClass: $('#regClass').val(),
             gang_name: $('#regGang').val()
@@ -242,7 +242,7 @@
         $('#loginPass').keypress(function(e) { if (e.key === 'Enter') doLogin(); });
         $('#regPass').keypress(function(e) { if (e.key === 'Enter') doRegister(); });
 
-        $.get('/player/info/', function(res) {
+        $.get('/gangwar/play/player/info/', function(res) {
             if (res.authenticated !== false) { loggedIn = true; enterGame(); }
         });
 

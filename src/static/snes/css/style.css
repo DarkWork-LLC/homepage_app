@@ -85,8 +85,8 @@ html, body {
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 4px; image-rendering: pixelated; image-rendering: -moz-crisp-edges; background: #080a0f; will-change: transform; }
 .stage .placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; pointer-events: none; }
 
-.controls-chrome { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
-.btn { appearance: none; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); border-radius: 6px; padding: 7px 12px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: background 0.05s, border-color 0.05s, transform 0.05s; margin: 2px; }
+.controls-chrome { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
+.btn { appearance: none; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); border-radius: 6px; padding: 7px 12px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: background 0.05s, border-color 0.05s, transform 0.05s; margin: 4px; }
 .btn:hover { border-color: #4a5568; background: #232a36; }
 .btn:active { background: #1a202a; transform: scale(0.96); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
@@ -101,18 +101,18 @@ select, input[type="range"] { accent-color: var(--accent); }
 
 /* Compact controller area, pushed up arrows & action buttons */
 .controller { display: flex; justify-content: center; padding: 4px 0 6px; }
-.gamepad { display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; min-width: 260px; }
+.gamepad { display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; min-width: 260px; }
 
 /* Top shoulder row: L far left, Select+Start centered, R far right */
-.shoulders { display: flex; align-items: center; width: 100%; gap: 6px; }
+.shoulders { display: flex; align-items: center; width: 100%; gap: 8px; }
 .shoulders button:first-child { margin-right: auto; }
 .shoulders button:last-child  { margin-left: auto; }
-.shoulder-center { display: flex; gap: 6px; }
+.shoulder-center { display: flex; gap: 8px; }
 
 /* Main play area: D-pad left, diamond action buttons right (pushed up) */
-.pad-main { display: flex; gap: 14px; width: 100%; align-items: center; justify-content: center; margin-top: -2px; }
+.pad-main { display: flex; gap: 16px; width: 100%; align-items: center; justify-content: center; margin-top: -2px; }
 
-.dpad { display: grid; grid-template-rows: 32px 32px; grid-template-columns: 32px 32px; gap: 3px; }
+.dpad { display: grid; grid-template-rows: 32px 32px; grid-template-columns: 32px 32px; gap: 6px; }
 .d-direction { flex: 1 1 0; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); font-size: 16px; cursor: pointer; user-select: none; min-width: 32px; min-height: 32px; }
 .d-direction[data-dir="up"]    { grid-row: 1; grid-column: 2; border-radius: 0; }
 .d-direction[data-dir="down"]  { grid-row: 2; grid-column: 2; border-radius: 0; }
@@ -124,7 +124,7 @@ select, input[type="range"] { accent-color: var(--accent); }
     display: grid;
     grid-template-columns: 38px 38px 38px;
     grid-template-rows: 38px 38px 38px;
-    gap: 6px;
+    gap: 8px;
     justify-content: center;
     align-items: center;
 }

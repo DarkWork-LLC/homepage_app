@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Log messages (or stdin lines) to the shared SQLite app_log table and echo to stdout."""
+# pylint: disable=wrong-import-position, line-too-long, missing-function-docstring
 
 import argparse
 import os

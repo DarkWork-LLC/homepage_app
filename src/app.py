@@ -7,7 +7,7 @@ import os
 import sys
 from datetime import datetime
 
-from flask import Flask, render_template, abort, send_from_directory, redirect, url_for, request, jsonify
+from flask import Flask, render_template, abort, send_from_directory, redirect, request, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.exceptions import HTTPException
 
@@ -93,14 +93,15 @@ PROJECT_LINKS = {
     'darknesses': '/darknesses/play',
     'darkwork': 'https://play.google.com/store/apps/details?id=com.darkworks.lab',
     'gangwar': '/gangwar/play',
-    'snesgems': 'https://hoobylab.pythonanywhere.com'
+    'snesgems': '/snes/play'
 }
 
 # Map project slugs to web application endpoints
 WEB_APP_LINKS = {
     'battle_chess_mobile': '/battle-chess/',
     'darknesses': '/darknesses/play',
-    'gangwar': '/gangwar/play'
+    'gangwar': '/gangwar/play',
+    'snesgems': '/snes/play'
 }
 
 DOC_TYPES = {
@@ -163,32 +164,6 @@ def battle_chess_redirect():
     return redirect('/battle-chess/', code=302)
 
 
-@app.route('/gangwar/play')
-@app.route('/gangwar/play/')
-def gangwar_play():
-    """Serve the Gang War MUD web application interface."""
-    game_html_path = os.path.abspath(
-        os.path.join(os.path.dirname(__file__), '..', 'src', 'gangwar', 'templates', 'game', 'game.html')
-    )
-    if os.path.exists(game_html_path):
-        with open(game_html_path, 'r', encoding='utf-8') as f:
-            content = f.read()
-        content = content.replace('{% load static %}', '')
-        content = content.replace("{% static 'game/css/style.css' %}", url_for('gangwar_static', filename='game/css/style.css'))
-        content = content.replace('/static/game/images/dark_work_logo.svg', url_for('static', filename='images/dark_work_logo.svg'))
-        return content
-    return "Gang War MUD game interface not found.", 404
-
-
-@app.route('/gangwar/static/<path:filename>')
-def gangwar_static(filename):
-    """Serve Gang War static assets."""
-    gangwar_static_dir = os.path.abspath(
-        os.path.join(os.path.dirname(__file__), '..', 'src', 'gangwar', 'static')
-    )
-    return send_from_directory(gangwar_static_dir, filename)
-
-
 @app.route('/darknesses/static/<path:filename>')
 def darknesses_static(filename):
     """Serve Darknesses static assets."""
@@ -199,15 +174,19 @@ def darknesses_static(filename):
 
 
 # Register Flask blueprints and initialize shared SQLite tables
-from darknesses.routes import darknesses_bp  # noqa: E402
-from snes.routes import snes_bp  # noqa: E402
+# pylint: disable=wrong-import-position
+from darknesses.routes import darknesses_bp
+from gangwar.routes import gangwar_bp
+from snes.routes import snes_bp
+# pylint: enable=wrong-import-position
 
 app.register_blueprint(darknesses_bp, url_prefix='/darknesses/play')
+app.register_blueprint(gangwar_bp, url_prefix='/gangwar/play')
 app.register_blueprint(snes_bp, url_prefix='/snes')
 
 with app.app_context():
     db.create_all()
-logger.info('Initialized Flask app with Darknesses and SNES blueprints.')
+logger.info('Initialized Flask app with Darknesses, Gang War, and SNES blueprints.')
 
 
 @app.after_request
