@@ -9,6 +9,17 @@ import subprocess
 import traceback
 from datetime import datetime
 
+
+import sys
+import os
+
+# Force Passenger to use the Python 3.13 virtual environment interpreter
+INTERP = "/home/darknewm/homepage_app/.venv/bin/python"
+if sys.executable != INTERP:
+    os.execl(INTERP, INTERP, *sys.argv)
+
+# Your existing Flask application imports and WSGI callable below
+from app import app as application  # (or whatever your main app import is)
 # 1. Fix cPanel / LiteSpeed FCGI PYTHONHOME mismatch where PYTHONHOME points to a non-existent python version
 if 'PYTHONHOME' in os.environ:
     ph = os.environ['PYTHONHOME']
