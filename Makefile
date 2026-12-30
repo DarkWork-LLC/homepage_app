@@ -1,4 +1,4 @@
-PYTHON = python3.13
+PYTHON = /opt/alt/python313/bin/python3
 VENV = venv
 BIN = $(VENV)/bin
 
