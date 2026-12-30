@@ -57,9 +57,6 @@ def discover_and_add_site_packages():
         src_dir = os.path.join(pdir, 'src')
         if os.path.isdir(src_dir) and src_dir not in sys.path:
             sys.path.insert(0, src_dir)
-        gangwar_dir = os.path.join(src_dir, 'gangwar')
-        if os.path.isdir(gangwar_dir) and gangwar_dir not in sys.path:
-            sys.path.insert(0, gangwar_dir)
 
     possible_site_packages = []
 

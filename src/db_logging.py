@@ -105,7 +105,7 @@ def configure_logging(app, db=None):
 
     formatter = logging.Formatter('%(asctime)s [%(levelname)s] %(name)s: %(message)s')
 
-    for name in ('homepage_app', 'darknesses', 'gangwar', 'snes', 'passenger_wsgi', 'werkzeug', app.logger.name):
+    for name in ('homepage_app', 'darknesses', 'snes', 'passenger_wsgi', 'werkzeug', app.logger.name):
         logger = logging.getLogger(name)
         logger.setLevel(logging.INFO)
         logger.propagate = False

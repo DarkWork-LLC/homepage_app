@@ -20,7 +20,6 @@ class TestApp(unittest.TestCase):
         response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'Dark Work, LLC', response.data)
-        self.assertIn(b'gangwar', response.data)
         self.assertIn(b'darknesses', response.data)
 
     def test_static_logo(self):
@@ -57,85 +56,6 @@ class TestApp(unittest.TestCase):
 
         response = self.client.get('/dumb_phone/invalid_doc')
         self.assertEqual(response.status_code, 404)
-
-    def test_gangwar_web_app(self):
-        """Test Gang War web app play route."""
-        response = self.client.get('/gangwar/play')
-        self.assertIn(response.status_code, (200, 301, 302))
-        response.close()
-
-    def test_gangwar_register_login_and_commands(self):
-        """Test Gang War registration, login, command, poll, and map routes."""
-        import json
-        import sqlite3
-        from app import db
-        from gangwar.flask_models import GangwarUser
-
-        with app.app_context():
-            existing = GangwarUser.query.filter_by(username='gangwaruser').first()
-            if existing:
-                db.session.delete(existing)
-                db.session.commit()
-
-        # Missing fields rejected
-        bad = self.client.post('/gangwar/play/register/', data={'name': 'onlyname'})
-        self.assertEqual(bad.status_code, 400)
-
-        # Successful registration (using json parameter to utilize json import)
-        reg = self.client.post('/gangwar/play/register/', json={
-            'name': 'gangwaruser',
-            'password': 'secret',
-            'race': 'Cyborg',
-            'gameClass': 'Netrunner',
-            'gang_name': 'Syndicate',
-        })
-        self.assertEqual(reg.status_code, 200)
-        self.assertIn('Registered successfully', reg.get_json()['message'])
-        _ = json.dumps({'test': reg.get_json()})
-
-        # Duplicate handle rejected
-        dup = self.client.post('/gangwar/play/register/', json={
-            'name': 'gangwaruser',
-            'password': 'secret',
-        })
-        self.assertEqual(dup.status_code, 400)
-
-        # Login succeeds
-        login = self.client.post('/gangwar/play/login/', json={
-            'name': 'gangwaruser',
-            'password': 'secret',
-        })
-        self.assertEqual(login.status_code, 200)
-        self.assertTrue(login.get_json()['success'])
-
-        # Commands, poll, map work while logged in
-        look = self.client.post('/gangwar/play/command/', json={'command': 'look'})
-        self.assertEqual(look.status_code, 200)
-        self.assertIn('The Neon Hub', look.get_json()['output'])
-
-        move = self.client.post('/gangwar/play/command/', json={'command': 'n'})
-        self.assertEqual(move.status_code, 200)
-        self.assertIn('Chrome Alley', move.get_json()['output'])
-
-        poll = self.client.get('/gangwar/play/poll/')
-        self.assertEqual(poll.status_code, 200)
-        self.assertTrue(poll.get_json()['authenticated'])
-
-        map_res = self.client.get('/gangwar/play/map/')
-        self.assertEqual(map_res.status_code, 200)
-        self.assertGreaterEqual(len(map_res.get_json()['rooms']), 1)
-
-        # Cleanup test user
-        with app.app_context():
-            existing = GangwarUser.query.filter_by(username='gangwaruser').first()
-            if existing:
-                db.session.delete(existing)
-                db.session.commit()
-
-        db_path = app.config['SQLALCHEMY_DATABASE_URI'].replace('sqlite:///', '', 1)
-        with sqlite3.connect(db_path) as conn:
-            loggers = {r[0] for r in conn.execute('SELECT DISTINCT logger_name FROM app_log').fetchall()}
-        self.assertIn('gangwar', loggers)
 
     def test_darknesses_web_app(self):
         """Test Darknesses BBS web app play route."""

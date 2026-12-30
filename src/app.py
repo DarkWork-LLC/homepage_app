@@ -38,7 +38,6 @@ PROJECTS = [
     'darkwork',
     'dreama_vision',
     'dumb_phone',
-    'gangwar',
     'nervous',
     'securephone',
     'snesgems',
@@ -52,7 +51,6 @@ PROJECT_NAMES = {
     'darkwork': 'Darkworks Lab',
     'dreama_vision': 'DreamaVision',
     'dumb_phone': 'Dumb Phone',
-    'gangwar': 'Gang War MUD',
     'nervous': 'Nervous?',
     'securephone': 'SecurePhone',
     'snesgems': 'SNES Gems Emulator',
@@ -66,7 +64,6 @@ PROJECT_DESCRIPTIONS = {
     'darkwork': 'Darkworks Lab is a local-first security monitoring application built with Flutter for Android and Linux. It brings Bluetooth and network discovery, hardware telemetry, system monitoring, filesystem integrity scanning, event logging, and SDR status into one responsive interface.',
     'dreama_vision': 'A sleep-aware dream journal built with Flutter and Flame. Fuses watch sleep data with phone screen-time quiet periods to infer sleep cycles and dreaming windows, offering offline dream journaling and symbol-based interpretation.',
     'dumb_phone': 'A comprehensive network security application for Android and iOS that provides real-time protection against threats, monitoring network traffic, and blocking malicious connections through two distinct firewall modes.',
-    'gangwar': 'Gang War is a brutal text-based role-playing game set in a dystopian urban wasteland where you build and command a criminal empire through drug trafficking, violent gang warfare, and ruthless street survival.',
     'nervous': 'A state-of-the-art Flutter mobile application developed by Dark Work, LLC that measures real-time nervousness, anxiety, and physiological stress using phone sensors and paired smartwatch biometrics.',
     'securephone': 'SecurePhone is a communications prototype with Tor-backed SMS relay requests and call signaling.',
     'snesgems': 'A Python-Flask web application that runs Super Nintendo (SNES) games directly in your browser with WebAssembly Snes9x, mobile touch controls, browser save states, and a WYSIWYG rich-text page editor.',
@@ -80,7 +77,6 @@ TEMPLATE_PREFIXES = {
     'darkwork': 'darkwork',
     'dreama_vision': 'dreama_vision',
     'dumb_phone': 'dumb_phone',
-    'gangwar': 'gangwar',
     'nervous': 'nervous',
     'securephone': 'securephone',
     'snesgems': 'snesgems',
@@ -92,7 +88,6 @@ PROJECT_LINKS = {
     'battle_chess_mobile': 'https://play.google.com/store/apps/details?id=com.battlechess.battle_chess_mobile',
     'darknesses': '/darknesses/play',
     'darkwork': 'https://play.google.com/store/apps/details?id=com.darkworks.lab',
-    'gangwar': '/gangwar/play',
     'snesgems': '/snes/play'
 }
 
@@ -100,7 +95,6 @@ PROJECT_LINKS = {
 WEB_APP_LINKS = {
     'battle_chess_mobile': '/battle-chess/',
     'darknesses': '/darknesses/play',
-    'gangwar': '/gangwar/play',
     'snesgems': '/snes/play'
 }
 
@@ -111,7 +105,6 @@ DOC_TYPES = {
     'privacy': 'Privacy Policy',
     'terms': 'Terms of Service',
     'changelog': 'Changelog',
-    'security': 'Security',
     'release_summary': 'Release Summary',
     'release_notes': 'Release Notes'
 }
@@ -123,7 +116,6 @@ DOC_TYPE_NAMES = {
     'privacy': 'Privacy Policy',
     'terms': 'Terms of Service',
     'changelog': 'Changelog',
-    'security': 'Security',
     'release_summary': 'Release Summary',
     'release_notes': 'Release Notes'
 }
@@ -136,7 +128,6 @@ DOC_TYPE_SUFFIXES = {
     'privacy': 'privacy',
     'terms': 'terms',
     'changelog': 'changelog',
-    'security': 'security',
     'release_summary': 'release_summary',
     'release_notes': 'release_notes'
 }
@@ -180,17 +171,15 @@ def darknesses_static(filename):
 # Register Flask blueprints and initialize shared SQLite tables
 # pylint: disable=wrong-import-position
 from darknesses.routes import darknesses_bp
-from gangwar.routes import gangwar_bp
 from snes.routes import snes_bp
 # pylint: enable=wrong-import-position
 
 app.register_blueprint(darknesses_bp, url_prefix='/darknesses/play')
-app.register_blueprint(gangwar_bp, url_prefix='/gangwar/play')
 app.register_blueprint(snes_bp, url_prefix='/snes')
 
 with app.app_context():
     db.create_all()
-logger.info('Initialized Flask app with Darknesses, Gang War, and SNES blueprints.')
+logger.info('Initialized Flask app with Darknesses and SNES blueprints.')
 
 
 @app.after_request
