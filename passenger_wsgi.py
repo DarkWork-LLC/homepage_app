@@ -44,7 +44,7 @@ def log_error(err_str):
 
 
 def discover_and_add_site_packages():
-    """Discover and add all potential site-packages directories to sys.path."""
+    """Discover and add all potential site-packages directories to sys.path, prioritizing virtualenvs."""
     candidate_dirs = [
         CURRENT_DIR,
         os.path.join(HOME, 'homepage_app'),
@@ -60,7 +60,24 @@ def discover_and_add_site_packages():
 
     possible_site_packages = []
 
-    # A. User site-packages (~/.local/lib/python*/site-packages)
+    # 1. cPanel virtualenv paths under ~/virtualenv/ (Priority 1 for Namecheap hosting)
+    cpanel_virtualenv_root = os.path.join(HOME, 'virtualenv')
+    if os.path.isdir(cpanel_virtualenv_root):
+        possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', '*', 'lib*', 'python*', 'site-packages')))
+        possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', 'lib*', 'python*', 'site-packages')))
+
+    # 2. Executable prefix site-packages (Current virtualenv interpreter)
+    if sys.executable:
+        exec_dir = os.path.dirname(sys.executable)
+        venv_prefix = os.path.dirname(exec_dir)
+        possible_site_packages.extend(glob.glob(os.path.join(venv_prefix, 'lib*', 'python*', 'site-packages')))
+
+    # 3. Local .venv and venv paths
+    for venv_base in candidate_dirs:
+        possible_site_packages.extend(glob.glob(os.path.join(venv_base, '.venv', 'lib*', 'python*', 'site-packages')))
+        possible_site_packages.extend(glob.glob(os.path.join(venv_base, 'venv', 'lib*', 'python*', 'site-packages')))
+
+    # 4. User site-packages (~/.local/lib/python*/site-packages)
     if hasattr(site, 'getusersitepackages'):
         user_sp = site.getusersitepackages()
         if isinstance(user_sp, str):
@@ -69,23 +86,6 @@ def discover_and_add_site_packages():
             possible_site_packages.extend(user_sp)
 
     possible_site_packages.extend(glob.glob(os.path.join(HOME, '.local', 'lib*', 'python*', 'site-packages')))
-
-    # B. Executable prefix site-packages
-    if sys.executable:
-        exec_dir = os.path.dirname(sys.executable)
-        venv_prefix = os.path.dirname(exec_dir)
-        possible_site_packages.extend(glob.glob(os.path.join(venv_prefix, 'lib*', 'python*', 'site-packages')))
-
-    # C. All cPanel virtualenv paths under ~/virtualenv/
-    cpanel_virtualenv_root = os.path.join(HOME, 'virtualenv')
-    if os.path.isdir(cpanel_virtualenv_root):
-        possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', '*', 'lib*', 'python*', 'site-packages')))
-        possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', 'lib*', 'python*', 'site-packages')))
-
-    # D. Local .venv and venv paths
-    for venv_base in candidate_dirs:
-        possible_site_packages.extend(glob.glob(os.path.join(venv_base, '.venv', 'lib*', 'python*', 'site-packages')))
-        possible_site_packages.extend(glob.glob(os.path.join(venv_base, 'venv', 'lib*', 'python*', 'site-packages')))
 
     for sp in possible_site_packages:
         if os.path.exists(sp) and sp not in sys.path:
@@ -99,17 +99,33 @@ try:
     import flask  # noqa: F401
     import flask_sqlalchemy  # noqa: F401
 except ImportError:
-    # Attempt automatic pip installation of requirements.txt
+    # Determine best python interpreter (prefer cPanel virtualenv python)
+    target_python = sys.executable
+    for py_candidate in [
+        os.path.join(HOME, 'virtualenv', 'homepage_app', '3.13', 'bin', 'python'),
+        os.path.join(HOME, 'virtualenv', 'homepage_app', '3.14', 'bin', 'python'),
+    ] + glob.glob(os.path.join(HOME, 'virtualenv', 'homepage_app', '*', 'bin', 'python')):
+        if os.path.exists(py_candidate):
+            target_python = py_candidate
+            break
+
+    # Attempt automatic pip installation into virtualenv (without --user so it installs directly to virtualenv)
     for req_dir in [CURRENT_DIR, os.path.join(HOME, 'homepage_app')]:
         req_file = os.path.join(req_dir, 'requirements.txt')
         if os.path.exists(req_file):
             try:
                 subprocess.run(
-                    [sys.executable, '-m', 'pip', 'install', '-r', req_file, '--user'],
+                    [target_python, '-m', 'pip', 'install', '-r', req_file],
                     check=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE
                 )
             except Exception:
-                pass
+                try:
+                    subprocess.run(
+                        [target_python, '-m', 'pip', 'install', '-r', req_file, '--user'],
+                        check=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+                    )
+                except Exception:
+                    pass
     discover_and_add_site_packages()
 
 # Prevent infinite self-import recursion caused by cPanel passenger stubs
