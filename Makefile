@@ -2,7 +2,7 @@ PYTHON ?= $(shell if [ -x /opt/alt/python313/bin/python3 ]; then echo /opt/alt/p
 VENV = venv
 BIN = $(VENV)/bin
 
-.PHONY: all venv install clean
+.PHONY: all venv install run clean help
 
 all: venv install
 
@@ -19,5 +19,17 @@ install: venv
 		unset PYTHONHOME PYTHONPATH; $(BIN)/pip install --prefer-binary flask werkzeug greenlet; \
 	fi
 
+run:
+	unset PYTHONHOME PYTHONPATH; $(BIN)/python src/app.py
+
 clean:
 	rm -rf $(VENV)
+
+help:
+	@echo "Available targets:"
+	@echo "  all      - Create virtual environment and install dependencies"
+	@echo "  venv     - Create virtual environment and upgrade pip/setuptools/wheel"
+	@echo "  install  - Install dependencies from requirements.txt (or defaults)"
+	@echo "  run      - Run the Flask application (src/app.py)"
+	@echo "  clean    - Remove the virtual environment"
+	@echo "  help     - Show this help message"
