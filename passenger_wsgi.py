@@ -9,31 +9,31 @@ import subprocess
 import traceback
 from datetime import datetime
 
+HOME = os.path.expanduser('~')
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__)) if '__file__' in locals() else os.getcwd()
 
-import sys
-import os
+# Dynamically discover and force Passenger to use the correct cPanel / local virtualenv interpreter
+INTERP = None
+for py_candidate in [
+    os.path.join(HOME, 'virtualenv', 'homepage_app', '3.14', 'bin', 'python'),
+    os.path.join(HOME, 'virtualenv', 'homepage_app', '3.13', 'bin', 'python'),
+] + glob.glob(os.path.join(HOME, 'virtualenv', 'homepage_app', '*', 'bin', 'python')) + [
+    os.path.join(CURRENT_DIR, '.venv', 'bin', 'python'),
+    os.path.join(CURRENT_DIR, 'venv', 'bin', 'python')
+]:
+    if os.path.exists(py_candidate):
+        INTERP = py_candidate
+        break
 
-# Force Passenger to use the Python 3.13 virtual environment interpreter
-INTERP = "/home/darknewm/homepage_app/.venv/bin/python"
-if sys.executable != INTERP:
+if INTERP and sys.executable != INTERP:
     os.execl(INTERP, INTERP, *sys.argv)
 
-# Your existing Flask application imports and WSGI callable below
-from app import app as application  # (or whatever your main app import is)
-# 1. Fix cPanel / LiteSpeed FCGI PYTHONHOME mismatch where PYTHONHOME points to a non-existent python version
+# 1. Fix cPanel / LiteSpeed FCGI PYTHONHOME mismatch
 if 'PYTHONHOME' in os.environ:
     ph = os.environ['PYTHONHOME']
     if not os.path.exists(ph) or not os.path.exists(os.path.join(ph, 'lib')):
         os.environ.pop('PYTHONHOME', None)
 os.environ['PYTHONHOME'] = sys.prefix
-
-# 2. Get absolute path of current directory
-try:
-    CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-except NameError:
-    CURRENT_DIR = os.getcwd()
-
-HOME = os.path.expanduser('~')
 
 
 def log_error(err_str):
@@ -71,7 +71,7 @@ def discover_and_add_site_packages():
 
     possible_site_packages = []
 
-    # 1. cPanel virtualenv paths under ~/virtualenv/ (Priority 1 for Namecheap hosting)
+    # 1. cPanel virtualenv paths under ~/virtualenv/
     cpanel_virtualenv_root = os.path.join(HOME, 'virtualenv')
     if os.path.isdir(cpanel_virtualenv_root):
         possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', '*', 'lib*', 'python*', 'site-packages')))
@@ -110,33 +110,25 @@ try:
     import flask  # noqa: F401
     import flask_sqlalchemy  # noqa: F401
 except ImportError:
-    # Determine best python interpreter (prefer cPanel virtualenv python)
     target_python = sys.executable
     for py_candidate in [
-        os.path.join(HOME, 'virtualenv', 'homepage_app', '3.13', 'bin', 'python'),
         os.path.join(HOME, 'virtualenv', 'homepage_app', '3.14', 'bin', 'python'),
+        os.path.join(HOME, 'virtualenv', 'homepage_app', '3.13', 'bin', 'python'),
     ] + glob.glob(os.path.join(HOME, 'virtualenv', 'homepage_app', '*', 'bin', 'python')):
         if os.path.exists(py_candidate):
             target_python = py_candidate
             break
 
-    # Attempt automatic pip installation into virtualenv (without --user so it installs directly to virtualenv)
     for req_dir in [CURRENT_DIR, os.path.join(HOME, 'homepage_app')]:
         req_file = os.path.join(req_dir, 'requirements.txt')
         if os.path.exists(req_file):
             try:
                 subprocess.run(
-                    [target_python, '-m', 'pip', 'install', '-r', req_file],
+                    [target_python, '-m', 'pip', 'install', '--prefer-binary', '-r', req_file],
                     check=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE
                 )
             except Exception:
-                try:
-                    subprocess.run(
-                        [target_python, '-m', 'pip', 'install', '-r', req_file, '--user'],
-                        check=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE
-                    )
-                except Exception:
-                    pass
+                pass
     discover_and_add_site_packages()
 
 # Prevent infinite self-import recursion caused by cPanel passenger stubs
@@ -147,7 +139,6 @@ else:
 
 
 try:
-    # Import Flask app (homepage + darknesses + snes blueprints + SQLite logging)
     from app import app as application
     from db_logging import write_log_entry
     write_log_entry('passenger_wsgi', 'INFO', 'Loaded Flask WSGI application successfully.', module='passenger_wsgi')

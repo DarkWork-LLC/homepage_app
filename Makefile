@@ -1,4 +1,4 @@
-PYTHON = /opt/alt/python313/bin/python3
+PYTHON ?= $(shell if [ -x /opt/alt/python313/bin/python3 ]; then echo /opt/alt/python313/bin/python3; elif command -v python3.13 >/dev/null 2>&1; then command -v python3.13; else command -v python3; fi)
 VENV = venv
 BIN = $(VENV)/bin
 
