@@ -55,52 +55,82 @@ def log_error(err_str):
 
 
 def discover_and_add_site_packages():
-    """Discover and add all potential site-packages directories to sys.path, prioritizing virtualenvs."""
+    """Discover and add site-packages directories to sys.path, prioritizing matching-version virtualenvs."""
+    py_ver = f'python{sys.version_info.major}.{sys.version_info.minor}'
+
     candidate_dirs = [
         CURRENT_DIR,
         os.path.join(HOME, 'homepage_app'),
         os.path.join(HOME, 'public_html')
     ]
 
-    for pdir in candidate_dirs:
-        if os.path.isdir(pdir) and pdir not in sys.path:
-            sys.path.insert(0, pdir)
-        src_dir = os.path.join(pdir, 'src')
-        if os.path.isdir(src_dir) and src_dir not in sys.path:
-            sys.path.insert(0, src_dir)
+    # Drop any mismatched Python-version user site-packages inherited from the environment
+    local_lib_prefix = os.path.join(HOME, '.local', 'lib')
+    sys.path[:] = [
+        p for p in sys.path
+        if not (p.startswith(local_lib_prefix) and py_ver not in p)
+    ]
 
-    possible_site_packages = []
+    venv_site_packages = []
 
-    # 1. cPanel virtualenv paths under ~/virtualenv/
+    # 1. cPanel virtualenv paths under ~/virtualenv/ (matching current Python version)
     cpanel_virtualenv_root = os.path.join(HOME, 'virtualenv')
     if os.path.isdir(cpanel_virtualenv_root):
-        possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', '*', 'lib*', 'python*', 'site-packages')))
-        possible_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', 'lib*', 'python*', 'site-packages')))
+        venv_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', '*', 'lib*', py_ver, 'site-packages')))
+        venv_site_packages.extend(glob.glob(os.path.join(cpanel_virtualenv_root, '*', 'lib*', py_ver, 'site-packages')))
 
     # 2. Executable prefix site-packages (Current virtualenv interpreter)
     if sys.executable:
         exec_dir = os.path.dirname(sys.executable)
         venv_prefix = os.path.dirname(exec_dir)
-        possible_site_packages.extend(glob.glob(os.path.join(venv_prefix, 'lib*', 'python*', 'site-packages')))
+        venv_site_packages.extend(glob.glob(os.path.join(venv_prefix, 'lib*', py_ver, 'site-packages')))
 
-    # 3. Local .venv and venv paths
+    # 3. Local .venv and venv paths (matching current Python version)
     for venv_base in candidate_dirs:
-        possible_site_packages.extend(glob.glob(os.path.join(venv_base, '.venv', 'lib*', 'python*', 'site-packages')))
-        possible_site_packages.extend(glob.glob(os.path.join(venv_base, 'venv', 'lib*', 'python*', 'site-packages')))
+        venv_site_packages.extend(glob.glob(os.path.join(venv_base, '.venv', 'lib*', py_ver, 'site-packages')))
+        venv_site_packages.extend(glob.glob(os.path.join(venv_base, 'venv', 'lib*', py_ver, 'site-packages')))
 
-    # 4. User site-packages (~/.local/lib/python*/site-packages)
+    # Deduplicate while preserving priority order, then prepend in reverse so priority #1 is first
+    seen = set()
+    ordered_venv_sp = []
+    for sp in venv_site_packages:
+        if os.path.exists(sp) and sp not in seen:
+            seen.add(sp)
+            ordered_venv_sp.append(sp)
+
+    for sp in reversed(ordered_venv_sp):
+        while sp in sys.path:
+            sys.path.remove(sp)
+        sys.path.insert(0, sp)
+
+    # 4. Project and src directories ahead of site-packages so local modules resolve cleanly
+    project_paths = []
+    for pdir in candidate_dirs:
+        src_dir = os.path.join(pdir, 'src')
+        if os.path.isdir(src_dir) and src_dir not in project_paths:
+            project_paths.append(src_dir)
+        if os.path.isdir(pdir) and pdir not in project_paths:
+            project_paths.append(pdir)
+
+    for p in reversed(project_paths):
+        while p in sys.path:
+            sys.path.remove(p)
+        sys.path.insert(0, p)
+
+    # 5. User site-packages (~/.local/lib/pythonX.Y/site-packages) only as lowest-priority fallback
+    user_site_packages = []
     if hasattr(site, 'getusersitepackages'):
         user_sp = site.getusersitepackages()
         if isinstance(user_sp, str):
-            possible_site_packages.append(user_sp)
+            user_site_packages.append(user_sp)
         elif isinstance(user_sp, (list, tuple)):
-            possible_site_packages.extend(user_sp)
+            user_site_packages.extend(user_sp)
 
-    possible_site_packages.extend(glob.glob(os.path.join(HOME, '.local', 'lib*', 'python*', 'site-packages')))
+    user_site_packages.extend(glob.glob(os.path.join(HOME, '.local', 'lib*', py_ver, 'site-packages')))
 
-    for sp in possible_site_packages:
-        if os.path.exists(sp) and sp not in sys.path:
-            sys.path.insert(0, sp)
+    for sp in user_site_packages:
+        if os.path.exists(sp) and sp not in sys.path and py_ver in sp:
+            sys.path.append(sp)
 
 
 discover_and_add_site_packages()
