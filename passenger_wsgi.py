@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """WSGI entry point for the Flask (homepage + all games) application under Phusion Passenger."""
+# pylint: disable=line-too-long, broad-exception-caught, import-outside-toplevel
+# pylint: disable=too-many-locals, too-many-branches, protected-access
 
 import glob
 import os
@@ -39,8 +41,8 @@ os.environ['PYTHONHOME'] = sys.prefix
 def log_error(err_str):
     """Write startup errors to SQLite app_log and passenger_error.log for server debugging."""
     try:
-        from db_logging import write_log_entry
-        write_log_entry('passenger_wsgi', 'ERROR', err_str, module='passenger_wsgi')
+        from db_logging import write_log_entry as _write_log_entry
+        _write_log_entry('passenger_wsgi', 'ERROR', err_str, module='passenger_wsgi')
     except Exception:
         pass
 
@@ -137,8 +139,8 @@ discover_and_add_site_packages()
 
 # Self-healing check: verify flask and flask_sqlalchemy are importable
 try:
-    import flask  # noqa: F401
-    import flask_sqlalchemy  # noqa: F401
+    import flask  # noqa: F401  # pylint: disable=unused-import
+    import flask_sqlalchemy  # noqa: F401  # pylint: disable=unused-import
 except ImportError:
     target_python = sys.executable
     for py_candidate in [
@@ -169,18 +171,18 @@ else:
 
 
 try:
-    from app import app as application
+    from app import app as application  # pylint: disable=unused-import
     from db_logging import write_log_entry
     write_log_entry('passenger_wsgi', 'INFO', 'Loaded Flask WSGI application successfully.', module='passenger_wsgi')
 
 except Exception:
-    err_tb = traceback.format_exc()
-    log_error(err_tb)
-    sys.stderr.write(err_tb)
+    ERR_TB = traceback.format_exc()
+    log_error(ERR_TB)
+    sys.stderr.write(ERR_TB)
 
-    def application(environ, start_response):
+    def application(_environ, start_response):
         """Fallback WSGI application to render error trace on 500 status."""
         status = '500 Internal Server Error'
         headers = [('Content-Type', 'text/plain; charset=utf-8')]
         start_response(status, headers)
-        return [f"Phusion Passenger WSGI Application Load Error:\n\n{err_tb}".encode('utf-8')]
+        return [f"Phusion Passenger WSGI Application Load Error:\n\n{ERR_TB}".encode('utf-8')]

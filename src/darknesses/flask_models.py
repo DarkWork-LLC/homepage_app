@@ -37,7 +37,12 @@ class DarknessUser(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     created_at = db.Column(db.DateTime, default=_utcnow)
 
-    player = db.relationship('DarknessPlayer', back_populates='user', uselist=False, cascade='all, delete-orphan')
+    player = db.relationship(
+        'DarknessPlayer',
+        back_populates='user',
+        uselist=False,
+        cascade='all, delete-orphan',
+    )
 
 
 class DarknessPlayer(db.Model):
@@ -46,7 +51,12 @@ class DarknessPlayer(db.Model):
     __tablename__ = 'darknesses_player'
 
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('darknesses_user.id'), unique=True, nullable=False)
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey('darknesses_user.id'),
+        unique=True,
+        nullable=False,
+    )
     user = db.relationship('DarknessUser', back_populates='player')
 
     lvl = db.Column(db.Integer, nullable=False, default=1)

@@ -1,4 +1,5 @@
 """Flask blueprint for the Darknesses BBS MUD web application."""
+# pylint: disable=line-too-long, too-many-locals, too-many-branches, too-many-statements
 
 import json
 import logging
