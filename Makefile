@@ -7,16 +7,16 @@ BIN = $(VENV)/bin
 all: venv install
 
 venv:
-	$(PYTHON) -m venv $(VENV)
-	$(BIN)/python -m pip install --upgrade pip setuptools wheel
+	unset PYTHONHOME PYTHONPATH; $(PYTHON) -m venv $(VENV)
+	unset PYTHONHOME PYTHONPATH; $(BIN)/python -m pip install --upgrade pip setuptools wheel
 
 install: venv
 	@if [ -f requirements.txt ]; then \
 		echo "Installing from requirements.txt..."; \
-		$(BIN)/pip install --prefer-binary -r requirements.txt; \
+		unset PYTHONHOME PYTHONPATH; $(BIN)/pip install --prefer-binary -r requirements.txt; \
 	else \
 		echo "Installing default dependencies..."; \
-		$(BIN)/pip install --prefer-binary flask werkzeug greenlet; \
+		unset PYTHONHOME PYTHONPATH; $(BIN)/pip install --prefer-binary flask werkzeug greenlet; \
 	fi
 
 clean:
